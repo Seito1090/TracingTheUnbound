@@ -23,6 +23,8 @@ include_directories(
 add_executable(borealisCaelum
 	src/main.cpp
 	src/render/shader.cpp
+	src/utils/utils.cpp
+	src/utils/movement.cpp
 	${IMGUI_DIR}/imgui.cpp
 	${IMGUI_DIR}/imgui_draw.cpp
 	${IMGUI_DIR}/imgui_tables.cpp
@@ -31,13 +33,13 @@ add_executable(borealisCaelum
 	${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
 )
 
-target_link_libraries(src_cornellbox
+target_link_libraries(borealisCaelum
 	${OPENGL_LIBRARY}
 	glfw
 	glad
 )
 
-target_link_libraries(src_myscene
+target_link_libraries(borealisCaelum
 	${OPENGL_LIBRARY}
 	glfw
 	glad

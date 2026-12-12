@@ -59,9 +59,29 @@ static float depthFar = 1000.0f;
 static glm::vec3 eye_center(-278.0f, 273.0f, 800.0f);
 static glm::vec3 lookat(-278.0f, 273.0f, 0.0f);
 static glm::vec3 up(0.0f, 1.0f, 0.0f);
-static float FoV = 39.3f;
-static float zNear = 0.1f;
-static float zFar = 1500.0f; 
+static glm::vec3 cameraPosition(0, 0, 0);
+static glm::vec3 cameraUp(0,1,0);
+static glm::vec3 cameraFront;
+static glm::vec3 direction;
+
+// Default values for the camara orientation
+static float pitch = 0.0f;
+static float yaw = 90.0f;
+static float cameraSpeedMult = 2.5f;
+static float sensitivity = 0.05f;
+static float deltaTime = 0.0f;	// Time between current frame and last frame
+static float lastFrame = 0.0f; // Time of last frame
+static float lastX = 512, lastY = 384;
+static bool firstMouse = true;
+static bool fastMovement = false;
+static glm::float32 FoV = 90;
+static glm::float32 zNear = 0.1f; 
+static glm::float32 zFar = 1000.0f;
+static glm::mat4 viewMatrix, projectionMatrix;
+
+// ============ Menu ============
+static bool menuOpen = false;
+
 
 // Helper flag and function to save depth maps for debugging
 static bool saveDepth = false;

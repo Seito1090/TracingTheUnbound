@@ -3,10 +3,10 @@
 
 #include <render/shader.h>
 #include <utils/utils.h>
+#include <utils/movement.h>
 
 // Key and mouse input functions
 static void key_callback(GLFWwindow *window, int key, int scancode, int action, int mode);
-static void cursor_callback(GLFWwindow *window, double xpos, double ypos);
 
 int main(void){
 
@@ -31,10 +31,9 @@ int main(void){
 	glfwMakeContextCurrent(window);
 
 	// Ensure we can capture the escape key being pressed below
-	glfwSetInputMode(window, GLFW_STICKY_KEYS, GL_TRUE);
-	glfwSetKeyCallback(window, key_callback);
-
-	glfwSetCursorPosCallback(window, cursor_callback);
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+	glfwSetCursorPosCallback(window, mouse_callback);
+	glfwSetScrollCallback(window, scroll_callback); 
 
 	// Load OpenGL functions, gladLoadGL returns the loaded version, 0 on error.
 	int version = gladLoadGL(glfwGetProcAddress);
@@ -99,7 +98,7 @@ int main(void){
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-	GLuint depthProgram = LoadShadersFromFile("../src/depth.vert", "../src/depth.frag");
+	GLuint depthProgram = LoadShadersFromFile("../src/render/depth.vert", "../src/render/depth.frag");
 	GLuint depthMVPID = glGetUniformLocation(depthProgram, "MVP");
 	
 	// =============== Normal, from camera ===============  
