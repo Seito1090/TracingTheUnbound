@@ -5,6 +5,7 @@
 #include <utils/utils.h>
 #include <utils/movement.h>
 #include <models/testing.cpp>
+#include <models/skybox.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -55,9 +56,16 @@ int main(void){
 	//glEnable(GL_CULL_FACE);
 
 	TestStructure test;
-	char vertexShaderPath[] = "../src/render/box.vert";
-	char fragmentShaderPath[] = "../src/render/box.frag";
+	char vertexShaderPath[] = "../src/render/test.vert";
+	char fragmentShaderPath[] = "../src/render/test.frag";
 	test.initialize(glm::vec3(0, 0, 0), glm::vec3(1, 1, 1), false, vertexShaderPath, fragmentShaderPath);
+
+	// Sky box
+	Sky skybox;
+	char vertexSkyPath[] = "../src/render/sky.vert";
+	char fragmentSkyPath[] = "../src/render/sky.frag";
+	skybox.initialize(cameraPosition, glm::vec3(500, 500, 500), false, vertexSkyPath, fragmentSkyPath);
+
 
 	// =============== Normal, from camera ===============  
 	// Camera setup
@@ -86,10 +94,22 @@ int main(void){
 		);
 		glm::mat4 vp = projectionMatrix * viewMatrix;
 		
+		skybox.update_centerpoint(cameraPosition);
+		skybox.render(vp);
+
 		test.render(vp);
 
-		if (menuOpen)
+		if (menuOpen) {
+			ImGui_ImplOpenGL3_NewFrame();
+			ImGui_ImplGlfw_NewFrame();
+			ImGui::NewFrame();
+
 			showMenu(cameraPosition, sensitivity, FoV, cameraSpeedMult, pitch, yaw);
+			showSkyTextureMenu(skybox);
+
+			ImGui::Render();
+			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+		}
 
 		// Swap buffers
 		glfwSwapBuffers(window);
@@ -100,6 +120,7 @@ int main(void){
 
 	// Clean up
 	test.cleanup();
+	skybox.cleanup();
 
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();

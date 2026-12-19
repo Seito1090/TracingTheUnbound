@@ -73,7 +73,11 @@ GLuint LoadTextureTileBox(const char *texture_file_path) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     if (img) {
+        GLint previousUnpackAlignment;
+        glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousUnpackAlignment);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, img);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, previousUnpackAlignment);
         glGenerateMipmap(GL_TEXTURE_2D);
     } else {
         std::cout << "Failed to load texture " << texture_file_path << std::endl;
@@ -90,10 +94,6 @@ void showMenu(glm::vec3& cameraPosition,
     float& pitch,
     float& yaw)
 {
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
-    ImGui::SetNextWindowFocus();
     ImGui::Begin("Settings");
 
     ImGui::SliderFloat("Mouse sensitivity", &sensitivity, 0.01f, 0.1f);
@@ -103,7 +103,4 @@ void showMenu(glm::vec3& cameraPosition,
                 cameraPosition.x, cameraPosition.y, cameraPosition.z);
     ImGui::Text("Yaw: %.1f  Pitch: %.1f", yaw, pitch);
     ImGui::End();
-
-    ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }

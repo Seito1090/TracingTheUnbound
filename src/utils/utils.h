@@ -84,6 +84,7 @@ static bool saveDepth = false;
 static const char *depthFilename = "depth_light.png";
 
 // ====== Common functions ======
+struct Sky;
 
 glm::vec3 computeLookingDirection(float pitch, float yaw);
 
@@ -92,3 +93,7 @@ GLuint LoadTextureTileBox(const char *texture_file_path);
 static void saveDepthTexture(GLuint fbo, std::string filename);
 
 void showMenu(glm::vec3& cameraPosition, float& sensitivity, float& FoV, float& cameraSpeedMult, float& pitch, float& yaw);
+
+void showSkyTextureMenu(Sky &b);
+
+void uploadUV(Sky &b);
