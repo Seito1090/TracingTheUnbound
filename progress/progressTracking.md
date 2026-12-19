@@ -3,3 +3,6 @@ Initialisation of the whole project, setup of the repo structure. Code is based 
 ## First render
 Rendered a classic box with overlay menu and movement working as intended. Issues encountered : made a cool structure for the project but that made issues with local copies of some imporant variables -> not able to refresh the image as intended.
 ![first render](first_render.png)
+## Second render
+Added a skybox which follows the user, size to be adjusted. For the infinite part, idea is to recycle elements / environments when they escape the skybox the user is in (also allows to reduce how many things are rendered). 
+![second render](second_render.png)
