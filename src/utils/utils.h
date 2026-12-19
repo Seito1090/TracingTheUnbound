@@ -36,9 +36,9 @@ struct SharedBuffer {
 // ====== Same variables reused in multiple files ======
 
 // Main window
-static GLFWwindow *window;
-static int windowWidth = 1024;
-static int windowHeight = 768;
+extern GLFWwindow *window;
+extern int windowWidth;
+extern int windowHeight;
 
 // Light
 const glm::vec3 wave500(0.0f, 255.0f, 146.0f);
@@ -56,31 +56,27 @@ static float depthNear = 10.0f;
 static float depthFar = 1000.0f; 
 
 // Camera
-static glm::vec3 eye_center(-278.0f, 273.0f, 800.0f);
-static glm::vec3 lookat(-278.0f, 273.0f, 0.0f);
-static glm::vec3 up(0.0f, 1.0f, 0.0f);
-static glm::vec3 cameraPosition(0, 0, 0);
-static glm::vec3 cameraUp(0,1,0);
-static glm::vec3 cameraFront;
-static glm::vec3 direction;
+extern glm::vec3 cameraPosition;
+extern glm::vec3 cameraUp;
+extern glm::vec3 cameraFront;
 
 // Default values for the camara orientation
-static float pitch = 0.0f;
-static float yaw = 90.0f;
-static float cameraSpeedMult = 2.5f;
-static float sensitivity = 0.05f;
-static float deltaTime = 0.0f;	// Time between current frame and last frame
-static float lastFrame = 0.0f; // Time of last frame
-static float lastX = 512, lastY = 384;
-static bool firstMouse = true;
-static bool fastMovement = false;
-static glm::float32 FoV = 90;
-static glm::float32 zNear = 0.1f; 
-static glm::float32 zFar = 1000.0f;
-static glm::mat4 viewMatrix, projectionMatrix;
+extern float pitch;
+extern float yaw;
+extern float cameraSpeedMult;
+extern float sensitivity;
+extern float deltaTime;	// Time between current frame and last frame
+extern float lastFrame; // Time of last frame
+extern float lastX, lastY;
+extern bool firstMouse;
+extern bool fastMovement;
+extern glm::float32 FoV;
+extern glm::float32 zNear; 
+extern glm::float32 zFar;
+extern glm::mat4 viewMatrix, projectionMatrix;
 
 // ============ Menu ============
-static bool menuOpen = false;
+extern bool menuOpen;
 
 
 // Helper flag and function to save depth maps for debugging
@@ -94,3 +90,5 @@ glm::vec3 computeLookingDirection(float pitch, float yaw);
 GLuint LoadTextureTileBox(const char *texture_file_path);
 
 static void saveDepthTexture(GLuint fbo, std::string filename);
+
+void showMenu(glm::vec3& cameraPosition, float& sensitivity, float& FoV, float& cameraSpeedMult, float& pitch, float& yaw);

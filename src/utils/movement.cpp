@@ -35,7 +35,7 @@ void input_process(GLFWwindow *window, float deltaTime)
 
 	// if (menuOpen) return; // TODO: decide if I keep this or not
 
-	// Sprint and wasd movement
+	// Sprint and WASD movement
 	if (keyPressed(window, GLFW_KEY_LEFT_SHIFT))
 	{
 		if (!fastMovement) {
@@ -45,49 +45,49 @@ void input_process(GLFWwindow *window, float deltaTime)
 		}
 		fastMovement = !fastMovement;
 	}
+	float movementSpeed = cameraSpeedMult * deltaTime;
+	glm::vec3 forward = glm::normalize(glm::vec3(cameraFront.x, 0.0f, cameraFront.z));
+	glm::vec3 right = glm::normalize(glm::cross(cameraUp, forward));
 	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        cameraPosition += cameraSpeedMult * cameraFront * glm::vec3(1,0,1);
+        cameraPosition += movementSpeed * forward;
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        cameraPosition -= cameraSpeedMult * cameraFront * glm::vec3(1,0,1);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        cameraPosition -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeedMult;
+        cameraPosition -= movementSpeed * forward;
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        cameraPosition += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeedMult;
+        cameraPosition -= movementSpeed * right;
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        cameraPosition += movementSpeed * right;
 	if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
-		cameraPosition += cameraSpeedMult * cameraUp;
+		cameraPosition += movementSpeed * cameraUp;
 	if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
-		cameraPosition -= cameraSpeedMult * cameraUp;
+		cameraPosition -= movementSpeed * cameraUp;
 
 	// Camera rotation with the arrow keys as in the template
-	if (glfwGetKey(window, GLFW_KEY_UP) == (GLFW_REPEAT || GLFW_PRESS))
+	float rotationSpeed = 90.0f * deltaTime;
+	if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
 	{
-    	pitch += cameraSpeedMult;
+    	pitch += rotationSpeed;
 		if(pitch > 89.0f)
 			pitch = 89.0f;
 		if(pitch < -89.0f)
 			pitch = -89.0f;
 	}
-	if (glfwGetKey(window, GLFW_KEY_DOWN) == (GLFW_REPEAT || GLFW_PRESS))
+	if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
 	{
-		pitch -= cameraSpeedMult;
+		pitch -= rotationSpeed;
 		if(pitch > 89.0f)
 			pitch = 89.0f;
 		if(pitch < -89.0f)
 			pitch = -89.0f;
 	}
-	if (glfwGetKey(window, GLFW_KEY_LEFT) == (GLFW_REPEAT || GLFW_PRESS))
-		yaw -= cameraSpeedMult;
-	if (glfwGetKey(window, GLFW_KEY_RIGHT) == (GLFW_REPEAT || GLFW_PRESS))
-		yaw += cameraSpeedMult;
+	if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+		yaw -= rotationSpeed;
+	if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
+		yaw += rotationSpeed;
 
 	// Reset
 	if (keyPressed(window, GLFW_KEY_R))
 	{
-		pitch = 0.0f;
-		yaw = 45.0f;
-		cameraPosition.y = 0;
-		cameraPosition.x = 2;
-		cameraPosition.z = 3;
+		cameraPosition = glm::vec3(0, 0, -4);
 		pitch = 0.0f;
 		yaw = 90.0f;
         zNear = 0.1f; 

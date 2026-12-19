@@ -1,5 +1,33 @@
 #include "utils.h"
 
+GLFWwindow *window = nullptr;
+int windowWidth = 1024;
+int windowHeight = 768;
+
+
+float pitch = 0.0f;
+float yaw = 90.0f;
+float cameraSpeedMult = 2.5f;
+float sensitivity = 0.5f;
+float deltaTime = 0.0f;
+float lastFrame = 0.0f;
+float lastX = 512.0f;
+float lastY = 384.0f;
+bool firstMouse = true;
+bool fastMovement = false;
+glm::float32 FoV = 90.0f;
+glm::float32 zNear = 0.1f;
+glm::float32 zFar = 1000.0f;
+bool menuOpen = false;
+
+
+glm::mat4 viewMatrix(1.0f);
+glm::mat4 projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
+glm::vec3 cameraPosition(0.0f, 0.0f, -4.0f);
+glm::vec3 cameraUp(0.0f, 1.0f, 0.0f);
+glm::vec3 cameraFront = computeLookingDirection(pitch, yaw);
+// Loop for render
+
 // This function retrieves and stores the depth map of the default frame buffer 
 // or a particular frame buffer (indicated by FBO ID) to a PNG image.
 static void saveDepthTexture(GLuint fbo, std::string filename) {
@@ -21,4 +49,61 @@ static void saveDepthTexture(GLuint fbo, std::string filename) {
     for (int i = 0; i < width * height; ++i) img[3*i] = img[3*i+1] = img[3*i+2] = depth[i] * 255;
 
     stbi_write_png(filename.c_str(), width, height, channels, img.data(), width * channels);
+}
+
+glm::vec3 computeLookingDirection(float pitch, float yaw){
+    static glm::vec3 direction;
+    direction.x = cos(glm::radians(pitch)) * cos(glm::radians(yaw));
+    direction.y = sin(glm::radians(pitch));
+    direction.z = cos(glm::radians(pitch)) * sin(glm::radians(yaw));
+    return glm::normalize(direction);
+}
+
+GLuint LoadTextureTileBox(const char *texture_file_path) {
+    int w, h, channels;
+    uint8_t* img = stbi_load(texture_file_path, &w, &h, &channels, 3);
+    GLuint texture;
+    glGenTextures(1, &texture);  
+    glBindTexture(GL_TEXTURE_2D, texture);  
+
+    // To tile textures on a box, we set wrapping to repeat
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);	
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    if (img) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, img);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    } else {
+        std::cout << "Failed to load texture " << texture_file_path << std::endl;
+    }
+    stbi_image_free(img);
+
+    return texture;
+}
+
+void showMenu(glm::vec3& cameraPosition,
+    float& sensitivity,
+    float& FoV,
+    float& cameraSpeedMult,
+    float& pitch,
+    float& yaw)
+{
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+    ImGui::SetNextWindowFocus();
+    ImGui::Begin("Settings");
+
+    ImGui::SliderFloat("Mouse sensitivity", &sensitivity, 0.01f, 0.1f);
+    ImGui::SliderFloat("Move speed", &cameraSpeedMult, 0.5f, 20.0f);
+    ImGui::Text("FoV: %.0f", FoV);
+    ImGui::Text("Position: %.2f, %.2f, %.2f",
+                cameraPosition.x, cameraPosition.y, cameraPosition.z);
+    ImGui::Text("Yaw: %.1f  Pitch: %.1f", yaw, pitch);
+    ImGui::End();
+
+    ImGui::Render();
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }

@@ -4,10 +4,9 @@
 #include <render/shader.h>
 #include <utils/utils.h>
 #include <utils/movement.h>
+#include <models/testing.cpp>
 
 // Key and mouse input functions
-static void key_callback(GLFWwindow *window, int key, int scancode, int action, int mode);
-
 int main(void){
 
 	// Initialise GLFW
@@ -43,102 +42,54 @@ int main(void){
 		return -1;
 	}
 
+	 // Imgui menu
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	ImGui_ImplGlfw_InitForOpenGL(window, true);
+	ImGui_ImplOpenGL3_Init("#version 330");
+
 	// Background
 	glClearColor(0.2f, 0.2f, 0.25f, 0.0f);
 
 	glEnable(GL_DEPTH_TEST);
-	glEnable(GL_CULL_FACE);
+	//glEnable(GL_CULL_FACE);
 
+	TestStructure test;
+	char vertexShaderPath[] = "../src/render/box.vert";
+	char fragmentShaderPath[] = "../src/render/box.frag";
+	test.initialize(glm::vec3(0, 0, 0), glm::vec3(1, 1, 1), false, vertexShaderPath, fragmentShaderPath);
 
-	// =============== Depth, from light source =============== 
-	GLuint depthTextureID;
-	glGenTextures(1, &depthTextureID);
-	glBindTexture(GL_TEXTURE_2D, depthTextureID);
-
-	glTexImage2D(
-		GL_TEXTURE_2D, 
-		0,
-		GL_DEPTH_COMPONENT,
-		shadowMapWidth,
-		shadowMapHeight,
-		0,
-		GL_DEPTH_COMPONENT,
-		GL_FLOAT, 
-		nullptr
-	);
-
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-	const float shadowBorderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-	glTexParameterfv(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_BORDER_COLOR,
-		shadowBorderColor
-	);
-	
-	GLuint depthFBO;
-	glGenFramebuffers(1, &depthFBO);
-	glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
-
-	glFramebufferTexture2D(
-		GL_FRAMEBUFFER, 
-		GL_DEPTH_ATTACHMENT, 
-		GL_TEXTURE_2D,
-		depthTextureID,
-		0
-	);	
-
-	glDrawBuffer(GL_NONE);
-	glReadBuffer(GL_NONE);
-	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-		std::cout << "Shadow framebuffer is incomplete\n" << std::endl;
-	}
-
-	glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-	GLuint depthProgram = LoadShadersFromFile("../src/render/depth.vert", "../src/render/depth.frag");
-	GLuint depthMVPID = glGetUniformLocation(depthProgram, "MVP");
-	
 	// =============== Normal, from camera ===============  
 	// Camera setup
-    glm::mat4 viewMatrix, projectionMatrix;
 	projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
 
+	// Loop for render
+	cameraFront = computeLookingDirection(pitch, yaw);
 	do
 	{
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		viewMatrix = glm::lookAt(eye_center, lookat, up);
+		// camera information for input management
+		float currentFrame = glfwGetTime();
+		deltaTime = currentFrame - lastFrame;
+		lastFrame = currentFrame;
+		cameraFront = computeLookingDirection(pitch, yaw);
+		input_process(window, deltaTime);
+
+		// Compute the new camera looking direction 
+		projectionMatrix = glm::perspective(glm::radians(FoV), 4.0f/ 3.0f, zNear, zFar);
+		cameraFront = computeLookingDirection(pitch, yaw);
+		viewMatrix = glm::lookAt(
+			cameraPosition, 
+			cameraFront + cameraPosition, 
+			cameraUp
+		);
 		glm::mat4 vp = projectionMatrix * viewMatrix;
-		glm::mat4 lightView = glm::lookAt(
-			lightPosition,
-			glm::vec3(-278.0f, 250.0f, -280.0f),
-			lightUp
-		);
-		glm::mat4 lightProjection = glm::perspective(
-			glm::radians(depthFoV),
-			(float)shadowMapWidth / shadowMapHeight,
-			depthNear,
-			depthFar
-		);
-		glm::mat4 lightMVP = lightProjection * lightView;
+		
+		test.render(vp);
 
-		glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
-		glViewport(0, 0, shadowMapWidth, shadowMapHeight);
-		glClear(GL_DEPTH_BUFFER_BIT);
-		glDisable(GL_CULL_FACE);
-		glEnable(GL_CULL_FACE);
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		glViewport(0, 0, windowWidth, windowHeight);
-
-
-		// if (saveDepth) {
-        //    saveDepthTexture(depthFBO, depthFilename);
-        //    std::cout << "Depth texture saved to " << depthFilename << std::endl;
-        //    saveDepth = false;
-        // }
+		if (menuOpen)
+			showMenu(cameraPosition, sensitivity, FoV, cameraSpeedMult, pitch, yaw);
 
 		// Swap buffers
 		glfwSwapBuffers(window);
@@ -148,9 +99,12 @@ int main(void){
 	while (!glfwWindowShouldClose(window));
 
 	// Clean up
-	glDeleteProgram(depthProgram);
-	glDeleteFramebuffers(1, &depthFBO);
-	glDeleteTextures(1, &depthTextureID);
+	test.cleanup();
+
+	ImGui_ImplOpenGL3_Shutdown();
+	ImGui_ImplGlfw_Shutdown();
+	ImGui::DestroyContext();
+
 
 	// Close OpenGL window and terminate GLFW
 	glfwTerminate();
