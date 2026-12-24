@@ -12,12 +12,14 @@ struct DuckModel {
 	std::vector<glm::vec3> normals;
 	std::vector<glm::vec2> texcoords;
 	std::vector<GLuint> indices;
-	GLuint vertexArrayID = 0;
-	GLuint vertexBufferID = 0;
-	GLuint normalBufferID = 0;
-	GLuint texcoordBufferID = 0;
-	GLuint indexBufferID = 0;
-	GLuint textureID = 0;
+	GLuint vertexArrayID;
+	GLuint vertexBufferID;
+	GLuint normalBufferID;
+	GLuint texcoordBufferID;
+	GLuint indexBufferID;
+	GLuint textureID;
+	GLuint programID;
+	GLuint detpthProgramID;
 
 	bool loadGeometry(const char *filename) {
 		std::ifstream file(filename, std::ios::binary);
@@ -48,7 +50,11 @@ struct DuckModel {
 		return true;
 	}
 
-	bool initialize(const char *texturePath) {
+	bool initialize(const char *texturePath, GLuint programID, GLuint depthProgramID) {
+		// Assign everything 
+		this->programID = programID;
+		this->detpthProgramID = depthProgramID;
+
 		// Create a vertex array object.
 		glGenVertexArrays(1, &vertexArrayID);
 		glBindVertexArray(vertexArrayID);
@@ -102,9 +108,9 @@ struct DuckModel {
 		return true;
 	}
 
-	void renderDepth(glm::mat4 matrix, GLuint program, GLuint matrixID) {
+	void renderDepth(glm::mat4 matrix, GLuint matrixID) {
 		// Render positions for the shadow-map pass.
-		glUseProgram(program);
+		glUseProgram(detpthProgramID);
 		glBindVertexArray(vertexArrayID);
 
 		glEnableVertexAttribArray(0);
@@ -119,11 +125,11 @@ struct DuckModel {
 		glBindVertexArray(0);
 	}
 
-	void render(glm::mat4 matrix, glm::mat4 lightMatrix, GLuint program,
+	void render(glm::mat4 matrix, glm::mat4 lightMatrix,
 		GLuint matrixID, GLuint lightMatrixID, GLuint lightPositionID,
 		GLuint lightIntensityID, GLuint shadowUniformID, GLuint shadowTextureID,
 		GLuint diffuseTextureID, GLuint useTextureID) {
-		glUseProgram(program);
+		glUseProgram(programID);
 		glBindVertexArray(vertexArrayID);
 
 		glEnableVertexAttribArray(0);

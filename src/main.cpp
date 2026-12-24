@@ -6,6 +6,7 @@
 #include <utils/movement.h>
 #include <models/testing.cpp>
 #include <models/skybox.cpp>
+#include <models/duck.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -66,6 +67,10 @@ int main(void){
 	char fragmentSkyPath[] = "../src/render/sky.frag";
 	skybox.initialize(cameraPosition, glm::vec3(500, 500, 500), false, vertexSkyPath, fragmentSkyPath);
 
+	// Duck model
+	DuckModel duck;
+	duck.loadGeometry("../assets/rubber_duck_toy_4k.gltf/rubber_duck_toy.bin");
+	duck.initialize("../assets/rubber_duck_toy_4k.gltf/textures/rubber_duck_toy_diff_4k.jpg");
 
 	// =============== Normal, from camera ===============  
 	// Camera setup

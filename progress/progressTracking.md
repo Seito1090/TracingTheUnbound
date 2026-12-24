@@ -6,3 +6,6 @@ Rendered a classic box with overlay menu and movement working as intended. Issue
 ## Second render
 Added a skybox which follows the user, size to be adjusted. For the infinite part, idea is to recycle elements / environments when they escape the skybox the user is in (also allows to reduce how many things are rendered). 
 ![second render](second_render.png)
+Movement includes wasd keys for forward, left, backwards and right respectively. To this seemless mouse input is availabe, sensitivity alongside movement speed is adjustable in the settings menu (open via B key).  
+## Third render 
+Goal : optimise to only render something that is on the screen + add a 3D model.

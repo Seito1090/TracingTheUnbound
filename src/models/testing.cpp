@@ -182,6 +182,7 @@ struct TestStructure {
             GL_UNSIGNED_INT, 
             (void*)0
         );
+		std::cout << "rendered" << std::endl;
 
         glDisableVertexAttribArray(0);
         glDisableVertexAttribArray(1);

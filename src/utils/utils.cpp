@@ -6,7 +6,7 @@ int windowHeight = 768;
 
 
 float pitch = 0.0f;
-float yaw = 90.0f;
+float yaw = -90.0f;
 float cameraSpeedMult = 2.5f;
 float sensitivity = 0.5f;
 float deltaTime = 0.0f;
