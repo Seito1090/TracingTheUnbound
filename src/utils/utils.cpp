@@ -104,3 +104,29 @@ void showMenu(glm::vec3& cameraPosition,
     ImGui::Text("Yaw: %.1f  Pitch: %.1f", yaw, pitch);
     ImGui::End();
 }
+
+ 
+// Returns false only if an object cannot be seen.
+// vp          = projection * view
+// center      = center of the object in world space
+// halfExtents = half of the object size on each axis
+bool isVisible(const glm::mat4& vp, const glm::vec3& center, const glm::vec3& halfExtents) {
+    // Transpose to access the rows as m[i]
+    const glm::mat4 m = glm::transpose(vp);
+ 
+    // Six planes
+    const glm::vec4 planes[6] = {
+        m[3] + m[0], m[3] - m[0],   // left, right
+        m[3] + m[1], m[3] - m[1],   // bottom, top
+        m[3] + m[2], m[3] - m[2]    // near, far
+    };
+ 
+    for (const glm::vec4& plane : planes) {
+        const glm::vec3 normal(plane);
+        const float radius = glm::dot(glm::abs(normal), halfExtents);
+ 
+        if (glm::dot(normal, center) + plane.w + radius < 0.0f)
+            return false;   // entirely behind this plane
+    }
+    return true;
+}

@@ -97,3 +97,5 @@ void showMenu(glm::vec3& cameraPosition, float& sensitivity, float& FoV, float& 
 void showSkyTextureMenu(Sky &b);
 
 void uploadUV(Sky &b);
+
+bool isVisible(const glm::mat4& vp, const glm::vec3& center, const glm::vec3& halfExtents);

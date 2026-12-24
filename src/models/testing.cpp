@@ -153,6 +153,8 @@ struct TestStructure {
     void render(glm::mat4 cameraMatrix){
         // Render the object to test   
 
+		if (!isVisible(cameraMatrix, position, glm::abs(scale))) return;
+
         glUseProgram(programID);
 
         glEnableVertexAttribArray(0);
@@ -182,7 +184,7 @@ struct TestStructure {
             GL_UNSIGNED_INT, 
             (void*)0
         );
-		std::cout << "rendered" << std::endl;
+		//std::cout << "rendered" << std::endl;
 
         glDisableVertexAttribArray(0);
         glDisableVertexAttribArray(1);
