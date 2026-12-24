@@ -69,8 +69,8 @@ int main(void){
 
 	// Duck model
 	DuckModel duck;
-	duck.loadGeometry("../assets/rubber_duck_toy_4k.gltf/rubber_duck_toy.bin");
-	duck.initialize("../assets/rubber_duck_toy_4k.gltf/textures/rubber_duck_toy_diff_4k.jpg");
+	duck.loadGeometry("../assets/duck/duck.bin");
+	//duck.initialize("../assets/duck/textures/duck_diff_4k.jpg", skybox.programID, skybox.programID);
 
 	// =============== Normal, from camera ===============  
 	// Camera setup

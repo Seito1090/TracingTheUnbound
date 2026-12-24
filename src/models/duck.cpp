@@ -53,7 +53,7 @@ struct DuckModel {
 	bool initialize(const char *texturePath, GLuint programID, GLuint depthProgramID) {
 		// Assign everything 
 		this->programID = programID;
-		this->detpthProgramID = depthProgramID;
+		//this->detpthProgramID = depthProgramID;
 
 		// Create a vertex array object.
 		glGenVertexArrays(1, &vertexArrayID);
