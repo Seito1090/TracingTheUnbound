@@ -1,4 +1,5 @@
 #include "../utils/utils.h"
+#include "../render/shader.h"
 
 struct DuckModel {
 	// Values from the gltf file
@@ -12,14 +13,15 @@ struct DuckModel {
 	std::vector<glm::vec3> normals;
 	std::vector<glm::vec2> texcoords;
 	std::vector<GLuint> indices;
-	GLuint vertexArrayID;
-	GLuint vertexBufferID;
-	GLuint normalBufferID;
-	GLuint texcoordBufferID;
-	GLuint indexBufferID;
-	GLuint textureID;
-	GLuint programID;
-	GLuint detpthProgramID;
+	GLuint vertexArrayID = 0;
+	GLuint vertexBufferID = 0;
+	GLuint normalBufferID = 0;
+	GLuint texcoordBufferID = 0;
+	GLuint indexBufferID = 0;
+	GLuint textureID = 0;
+	GLuint programID = 0;
+	GLint mvpMatrixID = -1;
+	GLint diffuseTextureID = -1;
 
 	bool loadGeometry(const char *filename) {
 		std::ifstream file(filename, std::ios::binary);
@@ -30,7 +32,11 @@ struct DuckModel {
 		file.seekg(0, std::ios::end);
 		std::vector<unsigned char> data(static_cast<std::size_t>(file.tellg()));
 		file.seekg(0);
-		file.read(reinterpret_cast<char *>(data.data()), data.size());
+		if (!file.read(reinterpret_cast<char *>(data.data()),
+			static_cast<std::streamsize>(data.size()))) {
+			std::cerr << "Could not read duck geometry: " << filename << std::endl;
+			return false;
+		}
 
 		vertices.resize(vertexCount);
 		normals.resize(vertexCount);
@@ -50,10 +56,15 @@ struct DuckModel {
 		return true;
 	}
 
-	bool initialize(const char *texturePath, GLuint programID, GLuint depthProgramID) {
-		// Assign everything 
-		this->programID = programID;
-		//this->detpthProgramID = depthProgramID;
+	bool initialize(const char *texturePath, const char *vertexShaderPath,
+		const char *fragmentShaderPath) {
+		programID = LoadShadersFromFile(vertexShaderPath, fragmentShaderPath);
+		if (programID == 0) {
+			std::cerr << "Could not load duck shaders" << std::endl;
+			return false;
+		}
+		mvpMatrixID = glGetUniformLocation(programID, "MVP");
+		diffuseTextureID = glGetUniformLocation(programID, "diffuseTexture");
 
 		// Create a vertex array object.
 		glGenVertexArrays(1, &vertexArrayID);
@@ -88,7 +99,7 @@ struct DuckModel {
 			&width, &height, &channels, 4
 		);
 		if (!pixels) {
-			std::cerr << "Could not load duck texture" << std::endl;
+			std::cerr << "Could not load duck texture: " << texturePath << std::endl;
 			return false;
 		}
 		glGenTextures(1, &textureID);
@@ -108,27 +119,7 @@ struct DuckModel {
 		return true;
 	}
 
-	void renderDepth(glm::mat4 matrix, GLuint matrixID) {
-		// Render positions for the shadow-map pass.
-		glUseProgram(detpthProgramID);
-		glBindVertexArray(vertexArrayID);
-
-		glEnableVertexAttribArray(0);
-		glBindBuffer(GL_ARRAY_BUFFER, vertexBufferID);
-		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
-		
-		glUniformMatrix4fv(matrixID, 1, GL_FALSE, &matrix[0][0]);
-		glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, nullptr);
-
-		glDisableVertexAttribArray(0);
-		glBindVertexArray(0);
-	}
-
-	void render(glm::mat4 matrix, glm::mat4 lightMatrix,
-		GLuint matrixID, GLuint lightMatrixID, GLuint lightPositionID,
-		GLuint lightIntensityID, GLuint shadowUniformID, GLuint shadowTextureID,
-		GLuint diffuseTextureID, GLuint useTextureID) {
+	void render(const glm::mat4& mvp) {
 		glUseProgram(programID);
 		glBindVertexArray(vertexArrayID);
 
@@ -147,22 +138,10 @@ struct DuckModel {
 		
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
 
-		// Set model-view-projection matrices.
-		glUniformMatrix4fv(matrixID, 1, GL_FALSE, &matrix[0][0]);
-		glUniformMatrix4fv(lightMatrixID, 1, GL_FALSE, &lightMatrix[0][0]);
-
-		// Set light data and textures.
-		glUniform3fv(lightPositionID, 1, &lightPosition[0]);
-		glUniform3fv(lightIntensityID, 1, &lightIntensity[0]);
-		glUniform1i(useTextureID, 1);
-		
+		glUniformMatrix4fv(mvpMatrixID, 1, GL_FALSE, &mvp[0][0]);
 		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, shadowTextureID);
-		glUniform1i(shadowUniformID, 0);
-		
-		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_2D, textureID);
-		glUniform1i(diffuseTextureID, 1);
+		glUniform1i(diffuseTextureID, 0);
 
 		// Draw the duck.
 		glDrawElements(
@@ -186,5 +165,6 @@ struct DuckModel {
 		glDeleteBuffers(1, &texcoordBufferID);
 		glDeleteBuffers(1, &indexBufferID);
 		glDeleteTextures(1, &textureID);
+		glDeleteProgram(programID);
 	}
 };
