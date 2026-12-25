@@ -196,11 +196,12 @@ struct Sky {
 		textureID = LoadTextureTileBox(skybox_file);
 
         // Get a handle to texture sampler
-		textureSamplerID = glGetUniformBlockIndex(programID, "textureSampler");; 
+        textureSamplerID = glGetUniformLocation(programID, "textureSampler");
 	}
 
 	void render(glm::mat4 cameraMatrix) {
 		glUseProgram(programID);
+        glBindVertexArray(vertexArrayID);
 
 		glEnableVertexAttribArray(0);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBufferID);
@@ -241,6 +242,7 @@ struct Sky {
 		glDisableVertexAttribArray(0);
 		glDisableVertexAttribArray(1);
         glDisableVertexAttribArray(2);
+		glBindVertexArray(0);
 	}
 
 	void update_centerpoint(glm::vec3 cameraPosition){

@@ -7,6 +7,7 @@
 #include <models/testing.cpp>
 #include <models/skybox.cpp>
 #include <models/duck.cpp>
+#include <models/ground.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -59,7 +60,7 @@ int main(void){
 	TestStructure test;
 	char vertexShaderPath[] = "../src/render/test.vert";
 	char fragmentShaderPath[] = "../src/render/test.frag";
-	test.initialize(glm::vec3(0, 0, 0), glm::vec3(1, 1, 1), false, vertexShaderPath, fragmentShaderPath);
+	test.initialize(glm::vec3(10, 0, 0), glm::vec3(1, 1, 1), false, vertexShaderPath, fragmentShaderPath);
 
 	// Sky box
 	Sky skybox;
@@ -69,8 +70,29 @@ int main(void){
 
 	// Duck model
 	DuckModel duck;
-	duck.loadGeometry("../assets/duck/duck.bin");
-	//duck.initialize("../assets/duck/textures/duck_diff_4k.jpg", skybox.programID, skybox.programID);
+	if (!duck.loadGeometry("../assets/duck/duck.bin") ||
+		!duck.initialize(
+			"../assets/duck/textures/duck_diff_4k.jpg",
+			"../src/render/duck.vert",
+			"../src/render/duck.frag")) {
+		duck.cleanup();
+		skybox.cleanup();
+		glfwTerminate();
+		return -1;
+	}
+	glm::mat4 duckModelMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1.0f, 0.0f));
+	duckModelMatrix = glm::scale(duckModelMatrix, glm::vec3(5.0f));
+
+	// Snow ground
+	Floor snowGround;
+	if (!snowGround.initialize("../assets/snow/textures/snow_02_diff_4k.jpg")) {
+		snowGround.cleanup();
+		duck.cleanup();
+		test.cleanup();
+		skybox.cleanup();
+		glfwTerminate();
+		return -1;
+	}
 
 	// =============== Normal, from camera ===============  
 	// Camera setup
@@ -102,7 +124,10 @@ int main(void){
 		skybox.update_centerpoint(cameraPosition);
 		skybox.render(vp);
 
+		snowGround.render(vp, cameraPosition);
 		test.render(vp);
+
+		duck.render(vp * duckModelMatrix);
 
 		if (menuOpen) {
 			ImGui_ImplOpenGL3_NewFrame();
@@ -124,6 +149,8 @@ int main(void){
 	while (!glfwWindowShouldClose(window));
 
 	// Clean up
+	snowGround.cleanup();
+	duck.cleanup();
 	test.cleanup();
 	skybox.cleanup();
 

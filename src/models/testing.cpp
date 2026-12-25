@@ -155,6 +155,7 @@ struct TestStructure {
 
 		if (!isVisible(cameraMatrix, position, glm::abs(scale))) return;
 
+        glBindVertexArray(vertexArrayID);
         glUseProgram(programID);
 
         glEnableVertexAttribArray(0);
@@ -188,6 +189,7 @@ struct TestStructure {
 
         glDisableVertexAttribArray(0);
         glDisableVertexAttribArray(1);
+        glBindVertexArray(0);
     }
 
     void cleanup(){

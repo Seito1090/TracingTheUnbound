@@ -8,4 +8,10 @@ Added a skybox which follows the user, size to be adjusted. For the infinite par
 ![second render](second_render.png)
 Movement includes wasd keys for forward, left, backwards and right respectively. To this seemless mouse input is availabe, sensitivity alongside movement speed is adjustable in the settings menu (open via B key).  
 ## Third render 
-Goal : optimise to only render something that is on the screen + add a 3D model.
+Added a function to determine if something is shown on the screen, if not it can be used to stop the rendering process of said object. Put a duck model in as well as a ground floor, used snow texture as a first idea. 
+![third render](third_render.png)
+## Fourth render
+Goal: Add lighting and shadows, at least start with something similar to the lab 3.
+## Fith render 
+Goal: Add the infinite part of the project
+ 
