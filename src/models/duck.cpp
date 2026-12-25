@@ -21,6 +21,10 @@ struct DuckModel {
 	GLuint textureID = 0;
 	GLuint programID = 0;
 	GLint mvpMatrixID = -1;
+	GLint modelMatrixID = -1;
+	GLint lightPositionID = -1;
+	GLint lightMVPMatrixID = -1;
+	GLint shadowMapID = -1;
 	GLint diffuseTextureID = -1;
 
 	bool loadGeometry(const char *filename) {
@@ -64,6 +68,10 @@ struct DuckModel {
 			return false;
 		}
 		mvpMatrixID = glGetUniformLocation(programID, "MVP");
+		modelMatrixID = glGetUniformLocation(programID, "Model");
+		lightPositionID = glGetUniformLocation(programID, "lightPosition");
+		lightMVPMatrixID = glGetUniformLocation(programID, "LightMVP");
+		shadowMapID = glGetUniformLocation(programID, "shadowMap");
 		diffuseTextureID = glGetUniformLocation(programID, "diffuseTexture");
 
 		// Create a vertex array object.
@@ -119,7 +127,12 @@ struct DuckModel {
 		return true;
 	}
 
-	void render(const glm::mat4& mvp) {
+	void render(
+		const glm::mat4& vp,
+		const glm::mat4& model,
+		const glm::vec3& lightPosition,
+		const glm::mat4& lightMVP,
+		GLuint shadowTextureID) {
 		glUseProgram(programID);
 		glBindVertexArray(vertexArrayID);
 
@@ -138,10 +151,17 @@ struct DuckModel {
 		
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
 
+		const glm::mat4 mvp = vp * model;
 		glUniformMatrix4fv(mvpMatrixID, 1, GL_FALSE, &mvp[0][0]);
+		glUniformMatrix4fv(modelMatrixID, 1, GL_FALSE, &model[0][0]);
+		glUniformMatrix4fv(lightMVPMatrixID, 1, GL_FALSE, &lightMVP[0][0]);
+		glUniform3fv(lightPositionID, 1, &lightPosition[0]);
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, textureID);
 		glUniform1i(diffuseTextureID, 0);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, shadowTextureID);
+		glUniform1i(shadowMapID, 1);
 
 		// Draw the duck.
 		glDrawElements(
@@ -154,6 +174,28 @@ struct DuckModel {
 		glDisableVertexAttribArray(0);
 		glDisableVertexAttribArray(2);
 		glDisableVertexAttribArray(3);
+		glBindVertexArray(0);
+	}
+
+	void renderDepth(
+		const glm::mat4& lightVP,
+		const glm::mat4& model,
+		GLuint depthProgram,
+		GLint depthMVPID) {
+		const glm::mat4 lightMVP = lightVP * model;
+		glUseProgram(depthProgram);
+		glBindVertexArray(vertexArrayID);
+		glEnableVertexAttribArray(0);
+		glBindBuffer(GL_ARRAY_BUFFER, vertexBufferID);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
+		glUniformMatrix4fv(depthMVPID, 1, GL_FALSE, &lightMVP[0][0]);
+		glDrawElements(
+			GL_TRIANGLES,
+			static_cast<GLsizei>(indices.size()),
+			GL_UNSIGNED_INT,
+			nullptr);
+		glDisableVertexAttribArray(0);
 		glBindVertexArray(0);
 	}
 

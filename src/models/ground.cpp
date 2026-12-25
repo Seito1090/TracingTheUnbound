@@ -9,6 +9,9 @@ struct Floor {
 	GLint vpID = -1;
 	GLint centerID = -1;
 	GLint textureID = -1;
+	GLint lightPositionID = -1;
+	GLint lightMVPMatrixID = -1;
+	GLint shadowMapID = -1;
 
 	bool initialize(const char *imagePath) {
 		program = LoadShadersFromFile(
@@ -21,6 +24,9 @@ struct Floor {
 		vpID = glGetUniformLocation(program, "VP");
 		centerID = glGetUniformLocation(program, "center");
 		textureID = glGetUniformLocation(program, "floorTexture");
+		lightPositionID = glGetUniformLocation(program, "lightPosition");
+		lightMVPMatrixID = glGetUniformLocation(program, "LightMVP");
+		shadowMapID = glGetUniformLocation(program, "shadowMap");
 
 		const GLfloat corners[] = { -1, -1, -1, 1, 1, -1, 1, 1 };
 		glGenVertexArrays(1, &vao);
@@ -58,14 +64,24 @@ struct Floor {
 		return true;
 	}
 
-	void render(const glm::mat4& vp, const glm::vec3& cameraPos) {
+	void render(
+		const glm::mat4& vp,
+		const glm::vec3& cameraPos,
+		const glm::vec3& lightPosition,
+		const glm::mat4& lightMVP,
+		GLuint shadowTextureID) {
 		glUseProgram(program);
 		glUniformMatrix4fv(vpID, 1, GL_FALSE, &vp[0][0]);
 		glUniform2f(centerID, cameraPos.x, cameraPos.z);
+		glUniform3fv(lightPositionID, 1, &lightPosition[0]);
+		glUniformMatrix4fv(lightMVPMatrixID, 1, GL_FALSE, &lightMVP[0][0]);
 
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, texture);
 		glUniform1i(textureID, 0);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, shadowTextureID);
+		glUniform1i(shadowMapID, 1);
 
 		glBindVertexArray(vao);
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

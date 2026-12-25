@@ -85,6 +85,27 @@ struct TestStructure {
 		1.0f, 0.0f, 1.0f,  
 	};
 
+	GLfloat normal_buffer_data[72] = {
+		// Front
+		0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+		0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+		// Back
+		0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f,
+		0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f,
+		// Left
+		-1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
+		-1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
+		// Right
+		1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+		1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+		// Top
+		0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+		// Bottom
+		0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f,
+		0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f
+	};
+
 	GLuint index_buffer_data[36] = {		// 12 triangle faces of a box
 		0, 1, 2, 	
 		0, 2, 3, 
@@ -110,9 +131,14 @@ struct TestStructure {
     GLuint vertexBufferID;
     GLuint indexBufferID;
     GLuint colorBufferID;
+	GLuint normalBufferID;
 
     // Shader variables IDs
     GLuint mvpMatrixID;
+	GLuint modelMatrixID;
+	GLuint lightPositionID;
+    GLuint lightMVPMatrixID;
+    GLuint shadowMapID;
     GLuint programID;
 
 	uint nbIdx = sizeof(index_buffer_data) / sizeof(index_buffer_data[0]);
@@ -136,6 +162,10 @@ struct TestStructure {
 		glBindBuffer(GL_ARRAY_BUFFER, colorBufferID);
 		glBufferData(GL_ARRAY_BUFFER, sizeof(color_buffer_data), color_buffer_data, GL_STATIC_DRAW);
 
+		glGenBuffers(1, &normalBufferID);
+		glBindBuffer(GL_ARRAY_BUFFER, normalBufferID);
+		glBufferData(GL_ARRAY_BUFFER, sizeof(normal_buffer_data), normal_buffer_data, GL_STATIC_DRAW);
+
         // Create an index buffer object to store the index data that defines triangle faces
 		glGenBuffers(1, &indexBufferID);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
@@ -150,8 +180,15 @@ struct TestStructure {
 
 		// Get a handle for our "MVP" uniform
 		mvpMatrixID = glGetUniformLocation(programID, "MVP");;
+		modelMatrixID = glGetUniformLocation(programID, "Model");
+		lightPositionID = glGetUniformLocation(programID, "lightPosition");
+		lightMVPMatrixID = glGetUniformLocation(programID, "LightMVP");
+		shadowMapID = glGetUniformLocation(programID, "shadowMap");
     }
 	void renderDepth(glm::mat4 lightMatrix, GLuint depthProgram, GLuint depthMVPID){
+		glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), position);
+		modelMatrix = glm::scale(modelMatrix, scale);
+		const glm::mat4 lightMVP = lightMatrix * modelMatrix;
 		glUseProgram(depthProgram);
 		glBindVertexArray(vertexArrayID);
 
@@ -160,7 +197,7 @@ struct TestStructure {
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
 
-		glUniformMatrix4fv(depthMVPID, 1, GL_FALSE, &lightMatrix[0][0]);
+		glUniformMatrix4fv(depthMVPID, 1, GL_FALSE, &lightMVP[0][0]);
 		glDrawElements(
 			GL_TRIANGLES, 
 			nbIdx, 
@@ -172,7 +209,10 @@ struct TestStructure {
 		glBindVertexArray(0);
 	}
 
-    void render(glm::mat4 cameraMatrix){
+    void render(
+		const glm::mat4& cameraMatrix,
+		const glm::mat4& lightMVP,
+		GLuint shadowTextureID){
         // Render the object to test   
 
 		if (!isVisible(cameraMatrix, position, glm::abs(scale))) return;
@@ -188,6 +228,10 @@ struct TestStructure {
         glBindBuffer(GL_ARRAY_BUFFER, colorBufferID);
         glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, 0);
 
+		glEnableVertexAttribArray(2);
+		glBindBuffer(GL_ARRAY_BUFFER, normalBufferID);
+		glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, 0);
+
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
 
         // Model transforms, scale and translation 
@@ -198,6 +242,12 @@ struct TestStructure {
         // mvp martix
         glm::mat4 mvp = cameraMatrix * modelMatrix;
         glUniformMatrix4fv(mvpMatrixID, 1, GL_FALSE, &mvp[0][0]);
+		glUniformMatrix4fv(modelMatrixID, 1, GL_FALSE, &modelMatrix[0][0]);
+		glUniformMatrix4fv(lightMVPMatrixID, 1, GL_FALSE, &lightMVP[0][0]);
+		glUniform3fv(lightPositionID, 1, &lightPosition[0]);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, shadowTextureID);
+		glUniform1i(shadowMapID, 1);
 
         // Actual draw
         glDrawElements(
@@ -210,12 +260,14 @@ struct TestStructure {
 
         glDisableVertexAttribArray(0);
         glDisableVertexAttribArray(1);
+		glDisableVertexAttribArray(2);
         glBindVertexArray(0);
     }
 
     void cleanup(){
         glDeleteBuffers(1, &vertexBufferID);
 		glDeleteBuffers(1, &colorBufferID);
+		glDeleteBuffers(1, &normalBufferID);
 		glDeleteBuffers(1, &indexBufferID);
 		glDeleteVertexArrays(1, &vertexArrayID);
 		glDeleteProgram(programID);
