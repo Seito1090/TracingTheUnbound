@@ -3,7 +3,7 @@
 - [] 15 fps minimum with compute and display of it  
 - [x] Geometry rendering 
 - [x] Texture mapping 
-- [] Lighting and shadows 
+- [x] Lighting and shadows 
 - [] Animations
 - [x] Interaction and camera movement (keyboard and mouse input processed)
 ## Real time rendering and shading 
@@ -12,7 +12,7 @@
     - [] Make different planets 
     - [] Procedural generation of scene
 - [] Screen-space effects
-    - [] Bloom
+    - [x] Bloom
     - [] Ambiant occlusion
 ## Global illumination (Raytracing and Pathtracing)
 - [] Effects Group 1

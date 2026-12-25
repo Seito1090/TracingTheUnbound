@@ -11,8 +11,13 @@ Movement includes wasd keys for forward, left, backwards and right respectively.
 Added a function to determine if something is shown on the screen, if not it can be used to stop the rendering process of said object. Put a duck model in as well as a ground floor, used snow texture as a first idea. 
 ![third render](third_render.png)
 ## Fourth render
-Goal: Add lighting and shadows, at least start with something similar to the lab 3.
+Added light and shadows as well as bloom. 
+![fourth render close](fourth_render_close.png)
+![fourth render far](fourth_render_far.png)
+2 different views showing the light source (star) close and far, making the variation of luminosity visible.
+![fifth render](fifth_render.png)
+Added bloom and shadows, issues with making them smooth.
 ## Fith render 
 Goal: Add the infinite part of the project
-## Sixth render 
+## Sixth render 
 Goal: Animations, similar to lab 4 with skeleton 
