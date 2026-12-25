@@ -14,4 +14,5 @@ Added a function to determine if something is shown on the screen, if not it can
 Goal: Add lighting and shadows, at least start with something similar to the lab 3.
 ## Fith render 
 Goal: Add the infinite part of the project
- 
+## Sixth render 
+Goal: Animations, similar to lab 4 with skeleton 

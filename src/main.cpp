@@ -55,8 +55,67 @@ int main(void){
 	glClearColor(0.2f, 0.2f, 0.25f, 0.0f);
 
 	glEnable(GL_DEPTH_TEST);
-	//glEnable(GL_CULL_FACE);
+	glEnable(GL_CULL_FACE);
 
+	// Prepare shadow map size for shadow mapping. Usually this is the size of the window itself, but on some platforms like Mac this can be 2x the size of the window. Use glfwGetFramebufferSize to get the shadow map size properly. 
+    glfwGetFramebufferSize(window, &shadowMapWidth, &shadowMapHeight);
+
+	// ============== Light camera setup ============== 
+	GLuint depthTextureID;
+	glGenTextures(1, &depthTextureID);
+	glBindTexture(GL_TEXTURE_2D, depthTextureID);
+	
+	glTexImage2D(
+		GL_TEXTURE_2D, 
+		0,
+		GL_DEPTH_COMPONENT,
+		shadowMapWidth,
+		shadowMapHeight,
+		0,
+		GL_DEPTH_COMPONENT,
+		GL_FLOAT, 
+		nullptr
+	);
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+	const float shadowBorderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	glTexParameterfv(
+		GL_TEXTURE_2D,
+		GL_TEXTURE_BORDER_COLOR,
+		shadowBorderColor
+	);
+
+	GLuint depthFBO;
+	glGenFramebuffers(1, &depthFBO);
+	glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
+
+	glFramebufferTexture2D(
+		GL_FRAMEBUFFER, 
+		GL_DEPTH_ATTACHMENT, 
+		GL_TEXTURE_2D,
+		depthTextureID,
+		0
+	);	
+
+	glDrawBuffer(GL_NONE);
+	glReadBuffer(GL_NONE);
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+		std::cout << "Shadow framebuffer is incomplete\n" << std::endl;
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	GLuint depthProgram = LoadShadersFromFile("../src/render/depth.vert", "../src/render/depth.frag");
+	GLuint depthMVPID = glGetUniformLocation(depthProgram, "MVP");
+
+	// ============== Normal, from camera ==============  
+	// Camera setup
+	projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
+	
+	// ============== Models used ============== 
 	TestStructure test;
 	char vertexShaderPath[] = "../src/render/test.vert";
 	char fragmentShaderPath[] = "../src/render/test.frag";
@@ -94,10 +153,6 @@ int main(void){
 		return -1;
 	}
 
-	// =============== Normal, from camera ===============  
-	// Camera setup
-	projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
-
 	// Loop for render
 	cameraFront = computeLookingDirection(pitch, yaw);
 	do
@@ -121,6 +176,31 @@ int main(void){
 		);
 		glm::mat4 vp = projectionMatrix * viewMatrix;
 		
+		// Light and shadows part
+		glm::mat4 lightView = glm::lookAt(
+			lightPosition,
+			glm::vec3(-278.0f, 250.0f, -280.0f), // Change this, original from cornells box
+			lightUp
+		);
+		glm::mat4 lightProjection = glm::perspective(
+			glm::radians(depthFoV),
+			(float)shadowMapWidth / shadowMapHeight,
+			depthNear,
+			depthFar
+		);
+		glm::mat4 lightMVP = lightProjection * lightView;
+
+		glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
+		glViewport(0, 0, shadowMapWidth, shadowMapHeight);
+		glClear(GL_DEPTH_BUFFER_BIT);
+		glDisable(GL_CULL_FACE);
+		test.renderDepth(lightMVP, depthProgram, depthMVPID);
+		//duck.renderDepth(lightMVP, depthProgram, depthMVPID);
+		glEnable(GL_CULL_FACE);
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glViewport(0, 0, windowWidth, windowHeight);
+
+		// Actual render of the different models
 		skybox.update_centerpoint(cameraPosition);
 		skybox.render(vp);
 
@@ -140,6 +220,12 @@ int main(void){
 			ImGui::Render();
 			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 		}
+
+		if (saveDepth) {
+           saveDepthTexture(depthFBO, depthFilename);
+           std::cout << "Depth texture saved to " << depthFilename << std::endl;
+           saveDepth = false;
+        }
 
 		// Swap buffers
 		glfwSwapBuffers(window);

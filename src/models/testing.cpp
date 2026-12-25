@@ -115,6 +115,8 @@ struct TestStructure {
     GLuint mvpMatrixID;
     GLuint programID;
 
+	uint nbIdx = sizeof(index_buffer_data) / sizeof(index_buffer_data[0]);
+
     void initialize(glm::vec3 position, glm::vec3 scale, bool debug, char* vertexShader, char* fragmentShader){
         // Set the position and scale of the object
         this->position = position;
@@ -149,6 +151,26 @@ struct TestStructure {
 		// Get a handle for our "MVP" uniform
 		mvpMatrixID = glGetUniformLocation(programID, "MVP");;
     }
+	void renderDepth(glm::mat4 lightMatrix, GLuint depthProgram, GLuint depthMVPID){
+		glUseProgram(depthProgram);
+		glBindVertexArray(vertexArrayID);
+
+		glEnableVertexAttribArray(0);
+		glBindBuffer(GL_ARRAY_BUFFER, vertexBufferID);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
+
+		glUniformMatrix4fv(depthMVPID, 1, GL_FALSE, &lightMatrix[0][0]);
+		glDrawElements(
+			GL_TRIANGLES, 
+			nbIdx, 
+			GL_UNSIGNED_INT, 
+			(void*)0
+		);
+
+		glDisableVertexAttribArray(0);
+		glBindVertexArray(0);
+	}
 
     void render(glm::mat4 cameraMatrix){
         // Render the object to test   
@@ -177,7 +199,6 @@ struct TestStructure {
         glm::mat4 mvp = cameraMatrix * modelMatrix;
         glUniformMatrix4fv(mvpMatrixID, 1, GL_FALSE, &mvp[0][0]);
 
-        uint nbIdx = sizeof(index_buffer_data) / sizeof(index_buffer_data[0]);
         // Actual draw
         glDrawElements(
             GL_TRIANGLES,

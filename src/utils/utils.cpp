@@ -26,11 +26,10 @@ glm::mat4 projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWi
 glm::vec3 cameraPosition(0.0f, 0.0f, -4.0f);
 glm::vec3 cameraUp(0.0f, 1.0f, 0.0f);
 glm::vec3 cameraFront = computeLookingDirection(pitch, yaw);
-// Loop for render
 
 // This function retrieves and stores the depth map of the default frame buffer 
 // or a particular frame buffer (indicated by FBO ID) to a PNG image.
-static void saveDepthTexture(GLuint fbo, std::string filename) {
+void saveDepthTexture(GLuint fbo, std::string filename) {
     int width = shadowMapWidth;
     int height = shadowMapHeight;
 	if (shadowMapWidth == 0 || shadowMapHeight == 0) {

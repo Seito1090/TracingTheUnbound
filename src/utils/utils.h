@@ -83,14 +83,14 @@ extern bool menuOpen;
 static bool saveDepth = false;
 static const char *depthFilename = "depth_light.png";
 
-// ====== Common functions ======
+// ====== Common functions and structures ======
 struct Sky;
 
 glm::vec3 computeLookingDirection(float pitch, float yaw);
 
 GLuint LoadTextureTileBox(const char *texture_file_path);
 
-static void saveDepthTexture(GLuint fbo, std::string filename);
+void saveDepthTexture(GLuint fbo, std::string filename);
 
 void showMenu(glm::vec3& cameraPosition, float& sensitivity, float& FoV, float& cameraSpeedMult, float& pitch, float& yaw);
 
