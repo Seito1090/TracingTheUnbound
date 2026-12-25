@@ -200,6 +200,12 @@ struct Sky {
 	}
 
 	void render(glm::mat4 cameraMatrix) {
+		const GLboolean cullingEnabled = glIsEnabled(GL_CULL_FACE);
+		GLboolean depthWriteEnabled = GL_TRUE;
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWriteEnabled);
+		glDisable(GL_CULL_FACE);
+		glDepthMask(GL_FALSE);
+
 		glUseProgram(programID);
         glBindVertexArray(vertexArrayID);
 
@@ -243,6 +249,11 @@ struct Sky {
 		glDisableVertexAttribArray(1);
         glDisableVertexAttribArray(2);
 		glBindVertexArray(0);
+
+		glDepthMask(depthWriteEnabled);
+		if (cullingEnabled) {
+			glEnable(GL_CULL_FACE);
+		}
 	}
 
 	void update_centerpoint(glm::vec3 cameraPosition){
