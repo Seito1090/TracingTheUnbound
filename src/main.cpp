@@ -8,6 +8,8 @@
 #include <models/skybox.cpp>
 #include <models/duck.cpp>
 #include <models/ground.cpp>
+#include <models/sun.cpp>
+#include <models/bloom.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -57,8 +59,14 @@ int main(void){
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_CULL_FACE);
 
-	// Prepare shadow map size for shadow mapping. Usually this is the size of the window itself, but on some platforms like Mac this can be 2x the size of the window. Use glfwGetFramebufferSize to get the shadow map size properly. 
-    glfwGetFramebufferSize(window, &shadowMapWidth, &shadowMapHeight);
+	// Screen size in pixels, needed for the bloom render targets
+	int framebufferWidth = 0;
+	int framebufferHeight = 0;
+	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+
+	// The shadow map resolution is independent of the window
+	shadowMapWidth = 2048;
+	shadowMapHeight = 2048;
 
 	// ============== Light camera setup ============== 
 	GLuint depthTextureID;
@@ -77,8 +85,14 @@ int main(void){
 		nullptr
 	);
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	// Using GL_LINEAR for smoother shadows, this links to hardware PCF
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(
+		GL_TEXTURE_2D,
+		GL_TEXTURE_COMPARE_MODE,
+		GL_COMPARE_REF_TO_TEXTURE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 	const float shadowBorderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -127,6 +141,15 @@ int main(void){
 	char fragmentSkyPath[] = "../src/render/sky.frag";
 	skybox.initialize(cameraPosition, glm::vec3(500, 500, 500), false, vertexSkyPath, fragmentSkyPath);
 
+	// Visible representation of the scene light
+	Sun sun;
+	if (!sun.initialize()) {
+		skybox.cleanup();
+		test.cleanup();
+		glfwTerminate();
+		return -1;
+	}
+
 	// Duck model
 	DuckModel duck;
 	if (!duck.loadGeometry("../assets/duck/duck.bin") ||
@@ -134,6 +157,7 @@ int main(void){
 			"../assets/duck/textures/duck_diff_4k.jpg",
 			"../src/render/duck.vert",
 			"../src/render/duck.frag")) {
+		sun.cleanup();
 		duck.cleanup();
 		skybox.cleanup();
 		glfwTerminate();
@@ -147,6 +171,18 @@ int main(void){
 	if (!snowGround.initialize("../assets/snow/textures/snow_02_diff_4k.jpg")) {
 		snowGround.cleanup();
 		duck.cleanup();
+		sun.cleanup();
+		test.cleanup();
+		skybox.cleanup();
+		glfwTerminate();
+		return -1;
+	}
+
+	BloomPipeline bloom;
+	if (!bloom.initialize(framebufferWidth, framebufferHeight)) {
+		snowGround.cleanup();
+		duck.cleanup();
+		sun.cleanup();
 		test.cleanup();
 		skybox.cleanup();
 		glfwTerminate();
@@ -155,8 +191,20 @@ int main(void){
 
 	// Loop for render
 	cameraFront = computeLookingDirection(pitch, yaw);
+	bool renderTargetsReady = true;
 	do
 	{
+		glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+		if (framebufferWidth <= 0 || framebufferHeight <= 0) {
+			glfwWaitEvents();
+			continue;
+		}
+		if (!bloom.resize(framebufferWidth, framebufferHeight)) {
+			renderTargetsReady = false;
+			break;
+		}
+		bloom.bindSceneFramebuffer();
+		glViewport(0, 0, framebufferWidth, framebufferHeight);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// camera information for input management
@@ -179,14 +227,14 @@ int main(void){
 		// Light and shadows part
 		glm::mat4 lightView = glm::lookAt(
 			lightPosition,
-			glm::vec3(-278.0f, 250.0f, -280.0f), // Change this, original from cornells box
+			glm::vec3(0.0f),
 			lightUp
 		);
-		glm::mat4 lightProjection = glm::perspective(
-			glm::radians(depthFoV),
-			(float)shadowMapWidth / shadowMapHeight,
-			depthNear,
-			depthFar
+		const float halfSize = 20.0f;   // area covered around the origin
+		glm::mat4 lightProjection = glm::ortho(
+			-halfSize, halfSize,
+			-halfSize, halfSize,
+			depthNear, depthFar
 		);
 		glm::mat4 lightMVP = lightProjection * lightView;
 
@@ -195,26 +243,40 @@ int main(void){
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glDisable(GL_CULL_FACE);
 		test.renderDepth(lightMVP, depthProgram, depthMVPID);
-		//duck.renderDepth(lightMVP, depthProgram, depthMVPID);
+		duck.renderDepth(lightMVP, duckModelMatrix, depthProgram, depthMVPID);
 		glEnable(GL_CULL_FACE);
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		glViewport(0, 0, windowWidth, windowHeight);
+		bloom.bindSceneFramebuffer();
+		glViewport(0, 0, framebufferWidth, framebufferHeight);
 
 		// Actual render of the different models
 		skybox.update_centerpoint(cameraPosition);
 		skybox.render(vp);
+		sun.render(vp);
 
-		snowGround.render(vp, cameraPosition);
-		test.render(vp);
+		snowGround.render(
+			vp, cameraPosition, lightPosition, lightMVP, depthTextureID);
+		test.render(vp, lightMVP, depthTextureID);
 
-		duck.render(vp * duckModelMatrix);
+		duck.render(
+			vp, duckModelMatrix, lightPosition, lightMVP, depthTextureID);
+
+		bloom.render();
 
 		if (menuOpen) {
 			ImGui_ImplOpenGL3_NewFrame();
 			ImGui_ImplGlfw_NewFrame();
 			ImGui::NewFrame();
 
-			showMenu(cameraPosition, sensitivity, FoV, cameraSpeedMult, pitch, yaw);
+			showMenu(
+				cameraPosition,
+				sensitivity,
+				FoV,
+				cameraSpeedMult,
+				pitch,
+				yaw,
+				lightPosition,
+				depthNear,
+				depthFar);
 			showSkyTextureMenu(skybox);
 
 			ImGui::Render();
@@ -235,8 +297,10 @@ int main(void){
 	while (!glfwWindowShouldClose(window));
 
 	// Clean up
+	bloom.cleanup();
 	snowGround.cleanup();
 	duck.cleanup();
+	sun.cleanup();
 	test.cleanup();
 	skybox.cleanup();
 
@@ -248,5 +312,5 @@ int main(void){
 	// Close OpenGL window and terminate GLFW
 	glfwTerminate();
 
-	return 0;
+	return renderTargetsReady ? 0 : -1;
 }
