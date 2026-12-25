@@ -91,12 +91,31 @@ void showMenu(glm::vec3& cameraPosition,
     float& FoV,
     float& cameraSpeedMult,
     float& pitch,
-    float& yaw)
+    float& yaw,
+    glm::vec3& lightPosition,
+    float& depthNear,
+    float& depthFar)
 {
     ImGui::Begin("Settings");
 
     ImGui::SliderFloat("Mouse sensitivity", &sensitivity, 0.01f, 0.1f);
     ImGui::SliderFloat("Move speed", &cameraSpeedMult, 0.5f, 20.0f);
+    if (ImGui::SliderFloat3(
+        "Sun position", &lightPosition.x, -1000.0f, 1000.0f)) {
+        const float lightDistance = glm::length(lightPosition);
+    }
+    ImGui::SliderFloat(
+        "Shadow near",
+        &depthNear,
+        0.1f,
+        std::min(2000.0f, depthFar - 0.1f),
+        "%.1f");
+    ImGui::SliderFloat(
+        "Shadow far",
+        &depthFar,
+        depthNear + 0.1f,
+        5000.0f,
+        "%.1f");
     ImGui::Text("FoV: %.0f", FoV);
     ImGui::Text("Position: %.2f, %.2f, %.2f",
                 cameraPosition.x, cameraPosition.y, cameraPosition.z);
