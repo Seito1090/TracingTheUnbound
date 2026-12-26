@@ -24,7 +24,7 @@ add_executable(borealisCaelum
 	src/main.cpp
 	src/render/shader.cpp
 	src/utils/utils.cpp
-	src/utils/movement.cpp
+	src/utils/input.cpp
 	${IMGUI_DIR}/imgui.cpp
 	${IMGUI_DIR}/imgui_draw.cpp
 	${IMGUI_DIR}/imgui_tables.cpp

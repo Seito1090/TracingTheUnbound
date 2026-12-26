@@ -11,7 +11,7 @@ bool keyPressed(GLFWwindow *w, int key)
 }
 
 // Process keyboard inputs
-void input_process(GLFWwindow *window, float deltaTime)
+void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 {
 	// Management 
 	if (keyPressed(window, GLFW_KEY_ESCAPE))
@@ -84,6 +84,11 @@ void input_process(GLFWwindow *window, float deltaTime)
 	if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
 		yaw += rotationSpeed;
 
+	// Depth screenshot
+	if (keyPressed(window, GLFW_KEY_P)){
+		saveDepthTexture(depthFBO, depthFilename);
+		std::cout << "Depth texture saved to " << depthFilename << std::endl;
+	}
 	// Reset
 	if (keyPressed(window, GLFW_KEY_R))
 	{
