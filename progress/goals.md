@@ -1,6 +1,8 @@
 # Goals for the project 
 ## Basic features
-- [] 15 fps minimum with compute and display of it  
+- [x] Performance  
+    - [x] 15 fps
+    - [x] Dispaly the framerate 
 - [x] Geometry rendering 
 - [x] Texture mapping 
 - [x] Lighting and shadows 
@@ -9,6 +11,7 @@
 ## Real time rendering and shading 
 - [] Infinite Scene
     - [x] Render only shown objects 
+    - [x] Make a sun
     - [] Make different planets 
     - [] Procedural generation of scene
 - [] Screen-space effects

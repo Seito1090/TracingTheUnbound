@@ -18,6 +18,7 @@ Added light and shadows as well as bloom.
 ![fifth render](fifth_render.png)
 Added bloom and shadows, issues with making them smooth.
 ## Fith render 
+Added fps and frame time trackers in the popup menu
 Goal: Add the infinite part of the project
 ## Sixth render 
 Goal: Animations, similar to lab 4 with skeleton 

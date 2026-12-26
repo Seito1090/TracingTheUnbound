@@ -3,7 +3,7 @@
 
 #include <render/shader.h>
 #include <utils/utils.h>
-#include <utils/movement.h>
+#include <utils/input.h>
 #include <models/testing.cpp>
 #include <models/skybox.cpp>
 #include <models/duck.cpp>
@@ -122,7 +122,9 @@ int main(void){
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-	GLuint depthProgram = LoadShadersFromFile("../src/render/depth.vert", "../src/render/depth.frag");
+	GLuint depthProgram = LoadShadersFromFile(
+		"../src/render/shaders/depth.vert", 
+		"../src/render/shaders/depth.frag");
 	GLuint depthMVPID = glGetUniformLocation(depthProgram, "MVP");
 
 	// ============== Normal, from camera ==============  
@@ -131,14 +133,14 @@ int main(void){
 	
 	// ============== Models used ============== 
 	TestStructure test;
-	char vertexShaderPath[] = "../src/render/test.vert";
-	char fragmentShaderPath[] = "../src/render/test.frag";
+	char vertexShaderPath[]   = "../src/render/shaders/test.vert";
+	char fragmentShaderPath[] = "../src/render/shaders/test.frag";
 	test.initialize(glm::vec3(10, 0, 0), glm::vec3(1, 1, 1), false, vertexShaderPath, fragmentShaderPath);
 
 	// Sky box
 	Sky skybox;
-	char vertexSkyPath[] = "../src/render/sky.vert";
-	char fragmentSkyPath[] = "../src/render/sky.frag";
+	char vertexSkyPath[]   = "../src/render/shaders/sky.vert";
+	char fragmentSkyPath[] = "../src/render/shaders/sky.frag";
 	skybox.initialize(cameraPosition, glm::vec3(500, 500, 500), false, vertexSkyPath, fragmentSkyPath);
 
 	// Visible representation of the scene light
@@ -155,8 +157,8 @@ int main(void){
 	if (!duck.loadGeometry("../assets/duck/duck.bin") ||
 		!duck.initialize(
 			"../assets/duck/textures/duck_diff_4k.jpg",
-			"../src/render/duck.vert",
-			"../src/render/duck.frag")) {
+			"../src/render/shaders/duck.vert",
+			"../src/render/shaders/duck.frag")) {
 		sun.cleanup();
 		duck.cleanup();
 		skybox.cleanup();
@@ -209,10 +211,11 @@ int main(void){
 
 		// camera information for input management
 		float currentFrame = glfwGetTime();
-		deltaTime = currentFrame - lastFrame;
+		frametime = currentFrame - lastFrame;
 		lastFrame = currentFrame;
+		framerate = 60.0 / frametime;
 		cameraFront = computeLookingDirection(pitch, yaw);
-		input_process(window, deltaTime);
+		input_process(window, frametime, depthFBO);
 
 		// Compute the new camera looking direction 
 		projectionMatrix = glm::perspective(glm::radians(FoV), 4.0f/ 3.0f, zNear, zFar);
@@ -268,16 +271,21 @@ int main(void){
 			ImGui::NewFrame();
 
 			showMenu(
-				cameraPosition,
+				lightPosition,
 				sensitivity,
-				FoV,
 				cameraSpeedMult,
+				depthNear,
+				depthFar
+			);
+			showSkyTextureMenu(skybox);
+			showStats(
+				cameraPosition,
+				FoV,
 				pitch,
 				yaw,
-				lightPosition,
-				depthNear,
-				depthFar);
-			showSkyTextureMenu(skybox);
+				framerate,
+				frametime
+			);
 
 			ImGui::Render();
 			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -285,7 +293,6 @@ int main(void){
 
 		if (saveDepth) {
            saveDepthTexture(depthFBO, depthFilename);
-           std::cout << "Depth texture saved to " << depthFilename << std::endl;
            saveDepth = false;
         }
 

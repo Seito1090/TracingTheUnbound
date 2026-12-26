@@ -15,8 +15,8 @@ struct Floor {
 
 	bool initialize(const char *imagePath) {
 		program = LoadShadersFromFile(
-			"../src/render/floor.vert",
-			"../src/render/floor.frag");
+			"../src/render/shaders/floor.vert",
+			"../src/render/shaders/floor.frag");
 		if (program == 0) {
 			std::cerr << "Could not load snow ground shaders" << std::endl;
 			return false;

@@ -15,8 +15,8 @@ struct Sun {
 
 	bool initialize() {
 		programID = LoadShadersFromFile(
-			"../src/render/sun.vert",
-			"../src/render/sun.frag");
+			"../src/render/shaders/sun.vert",
+			"../src/render/shaders/sun.frag");
 		if (programID == 0) {
 			std::cerr << "Could not load sun shaders" << std::endl;
 			return false;

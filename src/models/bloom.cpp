@@ -26,14 +26,14 @@ struct BloomPipeline {
 
 	bool initialize(int width, int height) {
 		extractionProgram = LoadShadersFromFile(
-			"../src/render/fullscreen.vert",
-			"../src/render/bloom_extract.frag");
+			"../src/render/shaders/fullscreen.vert",
+			"../src/render/shaders/bloom_extract.frag");
 		blurProgram = LoadShadersFromFile(
-			"../src/render/fullscreen.vert",
-			"../src/render/bloom_blur.frag");
+			"../src/render/shaders/fullscreen.vert",
+			"../src/render/shaders/bloom_blur.frag");
 		compositeProgram = LoadShadersFromFile(
-			"../src/render/fullscreen.vert",
-			"../src/render/bloom_composite.frag");
+			"../src/render/shaders/fullscreen.vert",
+			"../src/render/shaders/bloom_composite.frag");
 		if (extractionProgram == 0 || blurProgram == 0 ||
 			compositeProgram == 0) {
 			std::cerr << "Could not load bloom shaders" << std::endl;

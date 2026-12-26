@@ -9,10 +9,11 @@ float pitch = 0.0f;
 float yaw = -90.0f;
 float cameraSpeedMult = 2.5f;
 float sensitivity = 0.5f;
-float deltaTime = 0.0f;
+float frametime = 0.0f;
 float lastFrame = 0.0f;
 float lastX = 512.0f;
 float lastY = 384.0f;
+float framerate = 0.0f;
 bool firstMouse = true;
 bool fastMovement = false;
 glm::float32 FoV = 90.0f;
@@ -86,15 +87,13 @@ GLuint LoadTextureTileBox(const char *texture_file_path) {
     return texture;
 }
 
-void showMenu(glm::vec3& cameraPosition,
-    float& sensitivity,
-    float& FoV,
-    float& cameraSpeedMult,
-    float& pitch,
-    float& yaw,
+void showMenu(
     glm::vec3& lightPosition,
+    float& sensitivity,
+    float& cameraSpeedMult,
     float& depthNear,
-    float& depthFar)
+    float& depthFar 
+)    
 {
     ImGui::Begin("Settings");
 
@@ -116,6 +115,19 @@ void showMenu(glm::vec3& cameraPosition,
         depthNear + 0.1f,
         5000.0f,
         "%.1f");
+    ImGui::End();
+}
+
+void showStats(glm::vec3& cameraPosition,
+    float& FoV,
+    float& pitch,
+    float& yaw,
+    float& framerate, 
+    float& frametime) 
+{
+    ImGui::Begin("Information and performance");
+
+    ImGui::Text("FPS: %.1f  Frame time: %.6f", framerate, frametime);
     ImGui::Text("FoV: %.0f", FoV);
     ImGui::Text("Position: %.2f, %.2f, %.2f",
                 cameraPosition.x, cameraPosition.y, cameraPosition.z);
