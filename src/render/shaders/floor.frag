@@ -7,6 +7,7 @@ in vec4 lightSpacePosition;
 uniform sampler2D floorTexture;
 uniform sampler2DShadow shadowMap;
 uniform vec3 lightPosition;
+uniform sampler2D aoTexture;
 
 out vec3 finalColor;
 
@@ -43,5 +44,6 @@ void main() {
 	vec3 surfaceNormal = vec3(0.0, 1.0, 0.0);
 	float diffuse = max(dot(surfaceNormal, lightDirection), 0.0);
 	float visibility = shadowVisibility(surfaceNormal, lightDirection);
-	finalColor = snow * (0.2 + 0.8 * diffuse * visibility);
+	float ao = texture(aoTexture, gl_FragCoord.xy / vec2(textureSize(aoTexture, 0))).r;
+	finalColor = snow * (0.2 * ao + 0.8 * diffuse * visibility);
 }

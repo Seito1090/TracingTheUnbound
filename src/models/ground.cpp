@@ -12,6 +12,10 @@ struct Floor {
 	GLint lightPositionID = -1;
 	GLint lightMVPMatrixID = -1;
 	GLint shadowMapID = -1;
+	GLuint depthProgram = 0;
+	GLint depthVPID = -1;
+	GLint depthCenterID = -1;
+	GLint aoMapID = -1;
 
 	bool initialize(const char *imagePath) {
 		program = LoadShadersFromFile(
@@ -27,6 +31,14 @@ struct Floor {
 		lightPositionID = glGetUniformLocation(program, "lightPosition");
 		lightMVPMatrixID = glGetUniformLocation(program, "LightMVP");
 		shadowMapID = glGetUniformLocation(program, "shadowMap");
+		aoMapID = glGetUniformLocation(program, "aoTexture");
+
+		depthProgram = LoadShadersFromFile(
+			"../src/render/shaders/floor.vert",
+			"../src/render/shaders/depth.frag");
+		if (depthProgram == 0) return false;
+		depthVPID = glGetUniformLocation(depthProgram, "VP");
+		depthCenterID = glGetUniformLocation(depthProgram, "center");
 
 		const GLfloat corners[] = { -1, -1, -1, 1, 1, -1, 1, 1 };
 		glGenVertexArrays(1, &vao);
@@ -71,6 +83,8 @@ struct Floor {
 		const glm::mat4& lightMVP,
 		GLuint shadowTextureID) {
 		glUseProgram(program);
+		// in render(), anywhere after glUseProgram(program)
+		glUniform1i(aoMapID, 5);
 		glUniformMatrix4fv(vpID, 1, GL_FALSE, &vp[0][0]);
 		glUniform2f(centerID, cameraPos.x, cameraPos.z);
 		glUniform3fv(lightPositionID, 1, &lightPosition[0]);
@@ -88,10 +102,20 @@ struct Floor {
 		glBindVertexArray(0);
 	}
 
+	void renderDepth(const glm::mat4& vp, const glm::vec3& cameraPos) {
+		glUseProgram(depthProgram);
+		glUniformMatrix4fv(depthVPID, 1, GL_FALSE, &vp[0][0]);
+		glUniform2f(depthCenterID, cameraPos.x, cameraPos.z);
+		glBindVertexArray(vao);
+		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+		glBindVertexArray(0);
+	}
+
 	void cleanup() {
 		glDeleteBuffers(1, &vbo);
 		glDeleteVertexArrays(1, &vao);
 		glDeleteTextures(1, &texture);
 		glDeleteProgram(program);
+		glDeleteProgram(depthProgram);
 	}
 };

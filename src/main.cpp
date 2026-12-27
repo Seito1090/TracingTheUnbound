@@ -11,6 +11,7 @@
 #include <models/sun.cpp>
 #include <models/bloom.cpp>
 #include <models/character.cpp>
+#include <models/ssao.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -200,6 +201,8 @@ int main(void){
 		glfwTerminate();
 		return -1;
 	}
+	SSAOPass ssao;
+	if (!ssao.initialize()) std::cerr << "SSAO failed to load" << std::endl;
 
 	// Loop for render
 	cameraFront = computeLookingDirection(pitch, yaw);
@@ -270,6 +273,13 @@ int main(void){
 		duck.renderDepth(lightMVP, duckModelMatrix, depthProgram, depthMVPID);
 		character.renderDepth(lightMVP, characterMatrix);
 		glEnable(GL_CULL_FACE);
+		ssao.resize(framebufferWidth, framebufferHeight);
+		ssao.beginDepthPass();
+		test.renderDepth(vp, depthProgram, depthMVPID);
+		duck.renderDepth(vp, duckModelMatrix, depthProgram, depthMVPID);
+		character.renderDepth(vp, characterMatrix);
+		snowGround.renderDepth(vp, cameraPosition);
+		ssao.compute(projectionMatrix, bloom.quadVertexArray);
 		bloom.bindSceneFramebuffer();
 		glViewport(0, 0, framebufferWidth, framebufferHeight);
 
@@ -288,6 +298,8 @@ int main(void){
 		character.render(vp, characterMatrix, lightPosition, lightIntensity);
 
 		bloom.render();
+		
+		// ssao.showDebug();
 
 		if (menuOpen) {
 			ImGui_ImplOpenGL3_NewFrame();
