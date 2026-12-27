@@ -20,6 +20,9 @@ glm::float32 FoV = 90.0f;
 glm::float32 zNear = 0.1f;
 glm::float32 zFar = 1000.0f;
 bool menuOpen = false;
+bool showSkeleton = false;
+bool playAnimation = true;
+float playbackSpeed = 1.0f;
 
 
 glm::mat4 viewMatrix(1.0f);

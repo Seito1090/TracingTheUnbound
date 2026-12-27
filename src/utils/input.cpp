@@ -84,6 +84,12 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 	if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
 		yaw += rotationSpeed;
 
+	// Character animation
+	if (keyPressed(window, GLFW_KEY_K)) showSkeleton = !showSkeleton;
+	if (keyPressed(window, GLFW_KEY_N)) playAnimation = !playAnimation;
+	if (keyPressed(window, GLFW_KEY_RIGHT_BRACKET)) playbackSpeed = std::min(playbackSpeed + 0.5f, 10.0f);
+	if (keyPressed(window, GLFW_KEY_LEFT_BRACKET)) playbackSpeed = std::max(playbackSpeed - 0.5f, 0.5f);
+
 	// Depth screenshot
 	if (keyPressed(window, GLFW_KEY_P)){
 		saveDepthTexture(depthFBO, depthFilename);

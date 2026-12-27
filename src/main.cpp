@@ -10,6 +10,7 @@
 #include <models/ground.cpp>
 #include <models/sun.cpp>
 #include <models/bloom.cpp>
+#include <models/character.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -180,6 +181,15 @@ int main(void){
 		return -1;
 	}
 
+	// Animated character (non fatal if it fails to load)
+	AnimatedCharacter character;
+	if (!character.initialize("../assets/bot/bot.gltf")) {
+		std::cerr << "Failed to initialize the character." << std::endl;
+	}
+	// The model is about 100x bigger than the scene units
+	glm::mat4 characterMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, -1.0f, 0.0f));
+	characterMatrix = glm::scale(characterMatrix, glm::vec3(0.01f));
+
 	BloomPipeline bloom;
 	if (!bloom.initialize(framebufferWidth, framebufferHeight)) {
 		snowGround.cleanup();
@@ -213,9 +223,18 @@ int main(void){
 		float currentFrame = glfwGetTime();
 		frametime = currentFrame - lastFrame;
 		lastFrame = currentFrame;
-		framerate = 60.0 / frametime;
+		framerate = 1.0 / frametime;
 		cameraFront = computeLookingDirection(pitch, yaw);
 		input_process(window, frametime, depthFBO);
+
+		// Circle around the scene at a constant height
+		if(playAnimation){
+			static float sunAngle = 0.0f;
+			sunAngle += 0.2f * frametime;   // radians per second, ~31 s per turn
+			lightPosition = glm::vec3(250.0f * cos(sunAngle),
+									200.0f,
+									250.0f * sin(sunAngle));
+		}
 
 		// Compute the new camera looking direction 
 		projectionMatrix = glm::perspective(glm::radians(FoV), 4.0f/ 3.0f, zNear, zFar);
@@ -241,12 +260,15 @@ int main(void){
 		);
 		glm::mat4 lightMVP = lightProjection * lightView;
 
+		character.update(frametime);
+
 		glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
 		glViewport(0, 0, shadowMapWidth, shadowMapHeight);
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glDisable(GL_CULL_FACE);
 		test.renderDepth(lightMVP, depthProgram, depthMVPID);
 		duck.renderDepth(lightMVP, duckModelMatrix, depthProgram, depthMVPID);
+		character.renderDepth(lightMVP, characterMatrix);
 		glEnable(GL_CULL_FACE);
 		bloom.bindSceneFramebuffer();
 		glViewport(0, 0, framebufferWidth, framebufferHeight);
@@ -262,6 +284,8 @@ int main(void){
 
 		duck.render(
 			vp, duckModelMatrix, lightPosition, lightMVP, depthTextureID);
+
+		character.render(vp, characterMatrix, lightPosition, lightIntensity);
 
 		bloom.render();
 
@@ -305,6 +329,7 @@ int main(void){
 
 	// Clean up
 	bloom.cleanup();
+	character.cleanup();
 	snowGround.cleanup();
 	duck.cleanup();
 	sun.cleanup();

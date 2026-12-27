@@ -72,6 +72,11 @@ static bool saveDepth = true;
 static const char *depthFilename = "depth_light.png";
 //std::ifstream in(paths::render / "depth_light.png");
 
+// Character animation
+extern bool showSkeleton;
+extern bool playAnimation;
+extern float playbackSpeed;
+
 // Camera
 extern glm::vec3 cameraPosition;
 extern glm::vec3 cameraUp;
