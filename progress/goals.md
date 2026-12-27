@@ -6,7 +6,7 @@
 - [x] Geometry rendering 
 - [x] Texture mapping 
 - [x] Lighting and shadows 
-- [] Animations
+- [x] Animations
 - [x] Interaction and camera movement (keyboard and mouse input processed)
 ## Real time rendering and shading 
 - [] Infinite Scene
