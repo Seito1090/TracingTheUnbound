@@ -69,6 +69,10 @@ void updatePlanets(const glm::vec3 &camera) {
             }
         }
     }
+    std::sort(planets.begin(), planets.end(), [&](const Planet &a, const Planet &b) {
+        return glm::distance(camera, a.center) - a.radius
+            < glm::distance(camera, b.center) - b.radius;
+    });
 }
 
 glm::vec3 heading(0.0f, 0.0f, -1.0f);

@@ -12,6 +12,7 @@
 #include <models/bloom.cpp>
 #include <models/character.cpp>
 #include <models/ssao.cpp>
+#include <models/station.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -203,6 +204,8 @@ int main(void){
 	}
 	SSAOPass ssao;
 	if (!ssao.initialize()) std::cerr << "SSAO failed to load" << std::endl;
+	Station iss;
+	if (!iss.initialize("../assets/ISS_stationary.glb")) std::cerr << "No ISS" << std::endl;
 
 	updatePlanets(cameraPosition);
 
@@ -241,6 +244,15 @@ int main(void){
 									200.0f,
 									250.0f * sin(sunAngle));
 		}
+		static float orbit = 0.0f;
+		orbit += 0.1f * frametime;
+		const glm::vec3 homeCenter(0.0f, -51.0f, 0.0f);
+		const float homeRadius = 50.0f;
+		glm::vec3 issPosition = homeCenter
+			+ (homeRadius + 8.0f) * glm::vec3(sin(orbit), cos(orbit), 0.0f);
+		glm::mat4 issMatrix = glm::translate(glm::mat4(1.0f), issPosition);
+		issMatrix = glm::rotate(issMatrix, -orbit, glm::vec3(0, 0, 1));
+		issMatrix = glm::scale(issMatrix, glm::vec3(6.0f));   // its longest side
 
 		// Compute the new camera looking direction 
 		projectionMatrix = glm::perspective(glm::radians(FoV), 4.0f/ 3.0f, zNear, zFar);
@@ -253,17 +265,15 @@ int main(void){
 		glm::mat4 vp = projectionMatrix * viewMatrix;
 		
 		// Light and shadows part
-		glm::mat4 lightView = glm::lookAt(
-			lightPosition,
-			glm::vec3(0.0f),
-			lightUp
-		);
-		const float halfSize = 20.0f;   // area covered around the origin
+		glm::vec3 sunDirection = glm::normalize(lightPosition);
+		glm::vec3 focus = cameraPosition + cameraFront * 15.0f;   // center it where you look
+		glm::vec3 up = std::abs(sunDirection.y) < 0.99f ? glm::vec3(0, 1, 0)
+														: glm::vec3(0, 0, 1);
+		glm::mat4 lightView = glm::lookAt(focus + sunDirection * 300.0f, focus, up);
+
+		const float halfSize = 65.0f;
 		glm::mat4 lightProjection = glm::ortho(
-			-halfSize, halfSize,
-			-halfSize, halfSize,
-			depthNear, depthFar
-		);
+			-halfSize, halfSize, -halfSize, halfSize, depthNear, depthFar);
 		glm::mat4 lightMVP = lightProjection * lightView;
 
 		character.update(frametime);
@@ -275,11 +285,13 @@ int main(void){
 		test.renderDepth(lightMVP, depthProgram, depthMVPID);
 		duck.renderDepth(lightMVP, duckModelMatrix, depthProgram, depthMVPID);
 		character.renderDepth(lightMVP, characterMatrix);
+		iss.renderDepth(lightMVP, issMatrix, depthProgram, depthMVPID);
 		glEnable(GL_CULL_FACE);
 		ssao.resize(framebufferWidth, framebufferHeight);
 		ssao.beginDepthPass();
 		test.renderDepth(vp, depthProgram, depthMVPID);
 		duck.renderDepth(vp, duckModelMatrix, depthProgram, depthMVPID);
+		iss.renderDepth(vp, issMatrix, depthProgram, depthMVPID);
 		character.renderDepth(vp, characterMatrix);
 		snowGround.renderDepth(vp, cameraPosition);
 		ssao.compute(projectionMatrix, bloom.quadVertexArray);
@@ -299,6 +311,7 @@ int main(void){
 			vp, duckModelMatrix, lightPosition, lightMVP, depthTextureID);
 
 		character.render(vp, characterMatrix, lightPosition, lightIntensity);
+		iss.render(vp, issMatrix, lightPosition, lightMVP, depthTextureID);
 
 		bloom.render();
 		
@@ -350,6 +363,7 @@ int main(void){
 	sun.cleanup();
 	test.cleanup();
 	skybox.cleanup();
+	iss.cleanup();
 
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();
