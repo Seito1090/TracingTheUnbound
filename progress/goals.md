@@ -9,14 +9,14 @@
 - [x] Animations
 - [x] Interaction and camera movement (keyboard and mouse input processed)
 ## Real time rendering and shading 
-- [] Infinite Scene
+- [x] Infinite Scene
     - [x] Render only shown objects 
     - [x] Make a sun
-    - [] Make different planets 
-    - [] Procedural generation of scene
-- [] Screen-space effects
+    - [x] Make different planets 
+    - [x] Procedural generation of scene
+- [x] Screen-space effects
     - [x] Bloom
-    - [] Ambiant occlusion
+    - [x] Ambiant occlusion
 ## Global illumination (Raytracing and Pathtracing)
 - [] Effects Group 1
     - [] Mirror reflections 

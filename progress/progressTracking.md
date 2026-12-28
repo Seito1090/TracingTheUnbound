@@ -23,3 +23,6 @@ Added fps and frame time trackers in the popup menu, note the calculation was no
 Animations done, similar to lab 4, added a way to switch between character and skeleton in the code
 ![sixth render](sixth_render_character.png)
 ![skeleton render](sixth_render_skeleton.png) 
+## Seventh render
+added procedural generation
+![seventh render](seventh_render.png)
