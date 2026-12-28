@@ -304,7 +304,7 @@ void showSkyTextureMenu(Sky &b)
 
     if (ImGui::CollapsingHeader("Texture offsets"))
     {
-        const float range = 0.55f;
+        const float range = 0.15f;
         for (int f = 0; f < 6; f++)
         {
             if (!ImGui::TreeNode(faceNames[f])) continue;
