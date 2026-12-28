@@ -25,6 +25,54 @@ bool playAnimation = true;
 float playbackSpeed = 1.0f;
 
 
+std::vector<Planet> planets;
+
+void updatePlanets(const glm::vec3 &camera) {
+    const float cellSize = 200.0f;
+    const glm::ivec3 here = glm::ivec3(glm::floor(camera / cellSize + 0.5f));
+    static glm::ivec3 previousCell(0);
+    static bool hasPreviousCell = false;
+    if (hasPreviousCell && here == previousCell) return;
+    previousCell = here;
+    hasPreviousCell = true;
+
+    const auto random01 = [](const glm::ivec3 &cell, uint32_t salt) {
+        uint32_t hash = static_cast<uint32_t>(cell.x) * 73856093u
+            ^ static_cast<uint32_t>(cell.y) * 19349663u
+            ^ static_cast<uint32_t>(cell.z) * 83492791u
+            ^ salt * 2654435761u;
+        hash = (hash ^ (hash >> 16)) * 0x45d9f3bu;
+        hash = (hash ^ (hash >> 16)) * 0x45d9f3bu;
+        return static_cast<float>((hash ^ (hash >> 16)) >> 8) / 16777216.0f;
+    };
+
+    planets.clear();
+    planets.reserve(125);
+    for (int x = -2; x <= 2; ++x) {
+        for (int y = -2; y <= 2; ++y) {
+            for (int z = -2; z <= 2; ++z) {
+                const glm::ivec3 cell = here + glm::ivec3(x, y, z);
+                if (cell == glm::ivec3(0)) {
+                    planets.push_back({glm::vec3(0.0f, -51.0f, 0.0f), 50.0f, -1});
+                    continue;
+                }
+                if (random01(cell, 0) > 0.3f) continue;
+
+                const float radius = 10.0f + 30.0f * random01(cell, 1);
+                const glm::vec3 offset(
+                    random01(cell, 2), random01(cell, 3), random01(cell, 4));
+                const glm::vec3 center = (glm::vec3(cell) - 0.5f) * cellSize
+                    + glm::vec3(radius)
+                    + offset * (cellSize - 2.0f * radius);
+                const int type = static_cast<int>(random01(cell, 5) * 6.0f);
+                planets.push_back({center, radius, type});
+            }
+        }
+    }
+}
+
+glm::vec3 heading(0.0f, 0.0f, -1.0f);
+
 glm::mat4 viewMatrix(1.0f);
 glm::mat4 projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
 glm::vec3 cameraPosition(0.0f, 0.0f, -4.0f);
@@ -54,12 +102,10 @@ void saveDepthTexture(GLuint fbo, std::string filename) {
     stbi_write_png(filename.c_str(), width, height, channels, img.data(), width * channels);
 }
 
+// Yaw is already applied to heading (see input.cpp)
 glm::vec3 computeLookingDirection(float pitch, float yaw){
-    static glm::vec3 direction;
-    direction.x = cos(glm::radians(pitch)) * cos(glm::radians(yaw));
-    direction.y = sin(glm::radians(pitch));
-    direction.z = cos(glm::radians(pitch)) * sin(glm::radians(yaw));
-    return glm::normalize(direction);
+    return glm::normalize(heading * cos(glm::radians(pitch))
+                        + cameraUp * sin(glm::radians(pitch)));
 }
 
 GLuint LoadTextureTileBox(const char *texture_file_path) {

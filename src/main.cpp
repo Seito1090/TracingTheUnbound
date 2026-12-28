@@ -204,6 +204,8 @@ int main(void){
 	SSAOPass ssao;
 	if (!ssao.initialize()) std::cerr << "SSAO failed to load" << std::endl;
 
+	updatePlanets(cameraPosition);
+
 	// Loop for render
 	cameraFront = computeLookingDirection(pitch, yaw);
 	bool renderTargetsReady = true;
@@ -229,6 +231,7 @@ int main(void){
 		framerate = 1.0 / frametime;
 		cameraFront = computeLookingDirection(pitch, yaw);
 		input_process(window, frametime, depthFBO);
+		updatePlanets(cameraPosition);
 
 		// Circle around the scene at a constant height
 		if(playAnimation){
@@ -289,7 +292,7 @@ int main(void){
 		sun.render(vp);
 
 		snowGround.render(
-			vp, cameraPosition, lightPosition, lightMVP, depthTextureID);
+			vp, lightPosition, lightMVP, depthTextureID);
 		test.render(vp, lightMVP, depthTextureID);
 
 		duck.render(

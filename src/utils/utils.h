@@ -77,6 +77,16 @@ extern bool showSkeleton;
 extern bool playAnimation;
 extern float playbackSpeed;
 
+// Planets: add them in utils.cpp
+struct Planet {
+	glm::vec3 center;
+	float radius;
+	int type;
+};
+extern std::vector<Planet> planets;
+void updatePlanets(const glm::vec3 &camera);
+extern glm::vec3 heading; // forward direction, flat on the ground
+
 // Camera
 extern glm::vec3 cameraPosition;
 extern glm::vec3 cameraUp;
