@@ -13,6 +13,7 @@
 #include <models/character.cpp>
 #include <models/ssao.cpp>
 #include <models/station.cpp>
+#include <models/mirror.cpp>
 
 // Key and mouse input functions
 int main(void){
@@ -68,8 +69,8 @@ int main(void){
 	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
 
 	// The shadow map resolution is independent of the window
-	shadowMapWidth = 2048;
-	shadowMapHeight = 2048;
+	shadowMapWidth = 4096;
+	shadowMapHeight = 4096;
 
 	// ============== Light camera setup ============== 
 	GLuint depthTextureID;
@@ -206,12 +207,15 @@ int main(void){
 	if (!ssao.initialize()) std::cerr << "SSAO failed to load" << std::endl;
 	Station iss;
 	if (!iss.initialize("../assets/ISS_stationary.glb")) std::cerr << "No ISS" << std::endl;
+	Mirror mirror;
+	if (!mirror.initialize()) std::cerr << "No mirror" << std::endl;
 
 	updatePlanets(cameraPosition);
 
 	// Loop for render
 	cameraFront = computeLookingDirection(pitch, yaw);
 	bool renderTargetsReady = true;
+
 	do
 	{
 		glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
@@ -282,13 +286,18 @@ int main(void){
 		glViewport(0, 0, shadowMapWidth, shadowMapHeight);
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glDisable(GL_CULL_FACE);
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(2.0f, 4.0f); 
 		test.renderDepth(lightMVP, depthProgram, depthMVPID);
 		duck.renderDepth(lightMVP, duckModelMatrix, depthProgram, depthMVPID);
 		character.renderDepth(lightMVP, characterMatrix);
 		iss.renderDepth(lightMVP, issMatrix, depthProgram, depthMVPID);
+		if (rayTracing) mirror.renderDepth(lightMVP, depthProgram, depthMVPID);   
+		glDisable(GL_POLYGON_OFFSET_FILL);
 		glEnable(GL_CULL_FACE);
 		ssao.resize(framebufferWidth, framebufferHeight);
 		ssao.beginDepthPass();
+		if (rayTracing) mirror.renderDepth(vp, depthProgram, depthMVPID);         
 		test.renderDepth(vp, depthProgram, depthMVPID);
 		duck.renderDepth(vp, duckModelMatrix, depthProgram, depthMVPID);
 		iss.renderDepth(vp, issMatrix, depthProgram, depthMVPID);
@@ -297,7 +306,7 @@ int main(void){
 		ssao.compute(projectionMatrix, bloom.quadVertexArray);
 		bloom.bindSceneFramebuffer();
 		glViewport(0, 0, framebufferWidth, framebufferHeight);
-
+		
 		// Actual render of the different models
 		skybox.update_centerpoint(cameraPosition);
 		skybox.render(vp);
@@ -313,6 +322,26 @@ int main(void){
 		character.render(vp, characterMatrix, lightPosition, lightIntensity);
 		iss.render(vp, issMatrix, lightPosition, lightMVP, depthTextureID);
 
+		if (rayTracing) {
+			double start = glfwGetTime();
+			const glm::mat4 I(1.0f);
+			TriangleScene &scene = mirror.scene;
+			scene.begin();
+			scene.capture({0.9f, 0.7f, 0.1f}, [&] {          // duck
+				duck.renderDepth(I, duckModelMatrix, depthProgram, depthMVPID);
+			});
+			scene.capture({0.6f, 0.6f, 0.7f}, [&] {          // character
+				character.renderDepth(I, characterMatrix);
+			}, &character.skinObjects[0].jointMatrices);     // animated pose
+			scene.capture({0.8f, 0.8f, 0.8f}, [&] {          // ISS
+				iss.renderDepth(I, issMatrix, depthProgram, depthMVPID);
+			});
+			scene.build();		
+			mirror.update(cameraPosition, lightPosition);
+			mirror.render(vp);
+			std::cout << "Ray tracing: " << glfwGetTime() - start << " s, "
+					<< mirror.scene.triangles.size() << " triangles" << std::endl;
+		}
 		bloom.render();
 		
 		// ssao.showDebug();
@@ -364,6 +393,7 @@ int main(void){
 	test.cleanup();
 	skybox.cleanup();
 	iss.cleanup();
+	mirror.cleanup();                               
 
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();

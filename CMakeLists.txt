@@ -34,6 +34,8 @@ add_executable(borealisCaelum
 	${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
 )
 
+target_compile_options(borealisCaelum PRIVATE -O3)
+
 target_link_libraries(borealisCaelum
 	${OPENGL_LIBRARY}
 	glfw

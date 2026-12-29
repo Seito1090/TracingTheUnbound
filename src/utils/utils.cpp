@@ -20,6 +20,7 @@ glm::float32 FoV = 90.0f;
 glm::float32 zNear = 0.1f;
 glm::float32 zFar = 1000.0f;
 bool menuOpen = false;
+bool rayTracing = false;
 bool showSkeleton = false;
 bool playAnimation = true;
 float playbackSpeed = 1.0f;
@@ -149,7 +150,7 @@ void showMenu(
 )    
 {
     ImGui::Begin("Settings");
-
+    ImGui::Checkbox("Ray traced mirror", &rayTracing);
     ImGui::SliderFloat("Mouse sensitivity", &sensitivity, 0.01f, 0.1f);
     ImGui::SliderFloat("Move speed", &cameraSpeedMult, 0.5f, 20.0f);
     if (ImGui::SliderFloat3(

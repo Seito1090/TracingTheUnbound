@@ -69,6 +69,9 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 		glfwSetInputMode(window, GLFW_CURSOR, menuOpen ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 		if (menuOpen) firstMouse = true;
 	}
+	
+	if (keyPressed(window, GLFW_KEY_M)) rayTracing = !rayTracing;
+
 
 	// if (menuOpen) return; // TODO: decide if I keep this or not
 

@@ -103,6 +103,8 @@ extern bool firstMouse;
 extern bool fastMovement;
 extern glm::float32 zNear; 
 extern glm::mat4 viewMatrix, projectionMatrix;
+extern bool rayTracing;
+
 
 // ====== Common functions and structures ======
 struct Sky;

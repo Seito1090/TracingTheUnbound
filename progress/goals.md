@@ -18,14 +18,14 @@
     - [x] Bloom
     - [x] Ambiant occlusion
 ## Global illumination (Raytracing and Pathtracing)
-- [] Effects Group 1
-    - [] Mirror reflections 
+- [x] Effects Group 1
+    - [x] Mirror reflections 
     - [] Glass refractions 
     - [] Caustics 
-- [] Effects Group 2
+- [x] Effects Group 2
     - [] Diffuse interreflection 
-    - [] Soft shadowing 
-- [] Perfrmance of at least 1 fps on CPU
+    - [x] Soft shadowing 
+- [x] Perfrmance of at least 1 fps on CPU
 ## Deliverables
 - [] Report of progress
 - [] Video showcase of the final project
