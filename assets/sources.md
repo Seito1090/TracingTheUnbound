@@ -3,3 +3,7 @@
 made into panorama with chatGPT and then segmented into a cubemap for easier UV mapping
 
 The little rubber duck model: https://polyhaven.com/a/rubber_duck_toy
+
+2k_*.jpg images : https://www.solarsystemscope.com/textures/
+
+space station : https://science.nasa.gov/resource/international-space-station-3d-model/
