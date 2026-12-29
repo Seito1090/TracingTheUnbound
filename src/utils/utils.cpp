@@ -210,3 +210,18 @@ bool isVisible(const glm::mat4& vp, const glm::vec3& center, const glm::vec3& ha
     }
     return true;
 }
+
+bool isVisible(
+	const glm::mat4 &vp,
+	const glm::mat4 &modelMatrix,
+	const glm::vec3 &localCenter,
+	const glm::vec3 &localHalfExtents
+) {
+	const glm::vec3 worldCenter = glm::vec3(modelMatrix * glm::vec4(localCenter, 1.0f));
+	const glm::mat3 transform(modelMatrix);
+	const glm::vec3 worldHalfExtents =
+		glm::abs(transform[0]) * localHalfExtents.x
+		+ glm::abs(transform[1]) * localHalfExtents.y
+		+ glm::abs(transform[2]) * localHalfExtents.z;
+	return isVisible(vp, worldCenter, worldHalfExtents);
+}
