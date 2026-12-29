@@ -202,11 +202,9 @@ int main(void){
 	}
 
 	// Animated character (non fatal if it fails to load)
-	if (!character.initialize("../assets/bot/bot.gltf")) {
-		std::cerr << "Failed to initialize the character." << std::endl;
-	}
-	glm::mat4 characterMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, -1.0f, 0.0f));
-	characterMatrix = glm::scale(characterMatrix, glm::vec3(0.05f));
+	if (!character.initialize("../assets/bot/bot.gltf")) std::cerr << "Failed to initialize the character." << std::endl;
+	glm::mat4 characterMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(1.0f, -2.2f, 0.0f));
+	characterMatrix = glm::scale(characterMatrix, glm::vec3(0.03f));
 
 	// ISS
 	if (!iss.initialize("../assets/ISS_stationary.glb")) std::cerr << "No ISS" << std::endl;
