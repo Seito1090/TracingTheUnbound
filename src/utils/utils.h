@@ -73,3 +73,9 @@ void showStats(
 void showSkyTextureMenu(Sky &b);
 
 bool isVisible(const glm::mat4& vp, const glm::vec3& center, const glm::vec3& halfExtents);
+bool isVisible(
+	const glm::mat4 &vp,
+	const glm::mat4 &modelMatrix,
+	const glm::vec3 &localCenter,
+	const glm::vec3 &localHalfExtents
+);

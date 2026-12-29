@@ -146,6 +146,7 @@ struct Planets {
             glUniform4fv(glGetUniformLocation(program, "planetSpheres"), count, &spheres[0].x);
         glUniform1i(glGetUniformLocation(program, "planetCount"), count);
         for (const Planet &p : planets) {
+            if (!isVisible(vp, p.center, glm::vec3(p.radius))) continue;
             const GLuint surfaceTexture = p.type >= 0 && p.type < 6
                 ? planetTextures[p.type]
                 : snowTexture;
@@ -161,6 +162,7 @@ struct Planets {
         glUseProgram(depthProgram);
         glUniformMatrix4fv(depthVPID, 1, GL_FALSE, &vp[0][0]);
         for (const Planet &p : planets) {
+            if (!isVisible(vp, p.center, glm::vec3(p.radius))) continue;
             glUniform4f(depthCenterID, p.center.x, p.center.y, p.center.z, p.radius);
             draw();
         }

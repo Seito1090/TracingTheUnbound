@@ -17,6 +17,8 @@ struct DuckModel {
 	static constexpr std::size_t indicesOffset = 79648;
 
 	std::vector<glm::vec3> vertices;
+	glm::vec3 boundsMin = glm::vec3(0.0f);
+	glm::vec3 boundsMax = glm::vec3(0.0f);
 	std::vector<glm::vec3> normals;
 	std::vector<glm::vec2> texcoords;
 	std::vector<GLuint> indices;
@@ -54,6 +56,11 @@ struct DuckModel {
 		texcoords.resize(vertexCount);
 		indices.resize(indexCount);
 		std::memcpy(vertices.data(), data.data(), vertexCount * sizeof(glm::vec3));
+		boundsMin = boundsMax = vertices.front();
+		for (const glm::vec3 &vertex : vertices) {
+			boundsMin = glm::min(boundsMin, vertex);
+			boundsMax = glm::max(boundsMax, vertex);
+		}
 		std::memcpy(normals.data(), data.data() + normalsOffset,
 			vertexCount * sizeof(glm::vec3));
 		std::memcpy(texcoords.data(), data.data() + texcoordsOffset,
@@ -65,6 +72,12 @@ struct DuckModel {
 			indices[i] = index;
 		}
 		return true;
+	}
+
+	bool visibleIn(const glm::mat4 &vp, const glm::mat4 &modelMatrix) const {
+		const glm::vec3 center = (boundsMin + boundsMax) * 0.5f;
+		const glm::vec3 halfExtents = (boundsMax - boundsMin) * 0.5f;
+		return isVisible(vp, modelMatrix, center, halfExtents);
 	}
 
 	bool initialize(const char *texturePath, const char *vertexShaderPath,

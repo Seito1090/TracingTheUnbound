@@ -24,6 +24,7 @@ struct Station {
 	GLuint program = 0;
 	glm::vec3 low = glm::vec3(1e30f), high = glm::vec3(-1e30f);
 	glm::mat4 normalize = glm::mat4(1.0f); // centers it, largest side = 1
+	glm::vec3 boundsHalfExtents = glm::vec3(0.5f);
 
 	bool initialize(const char *path) {
 		tinygltf::Model model;
@@ -44,9 +45,14 @@ struct Station {
 
 		glm::vec3 size = high - low;
 		float largest = std::max(size.x, std::max(size.y, size.z));
+		boundsHalfExtents = size / (2.0f * largest);
 		normalize = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f / largest));
 		normalize = glm::translate(normalize, -0.5f * (low + high));
 		return true;
+	}
+
+	bool visibleIn(const glm::mat4 &vp, const glm::mat4 &modelMatrix) const {
+		return isVisible(vp, modelMatrix * normalize, glm::vec3(0.0f), boundsHalfExtents);
 	}
 
 	// Read component c of element i, whatever the storage type is

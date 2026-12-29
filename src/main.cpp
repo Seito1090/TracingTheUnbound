@@ -334,10 +334,19 @@ int main(void){
 		ssao.resize(framebufferWidth, framebufferHeight);
 		ssao.beginDepthPass();
 
-		if (rayTracing) mirror.renderDepth(vp, depthProgram, depthMVPID);
-		duck.renderDepth(vp, duckModelMatrix, depthProgram, depthMVPID);
-		iss.renderDepth(vp, issMatrix, depthProgram, depthMVPID);
-		character.renderDepth(vp, characterMatrix);
+		if (rayTracing &&
+			isVisible(vp, mirror.center, glm::abs(mirror.right) + glm::abs(mirror.up))) {
+			mirror.renderDepth(vp, depthProgram, depthMVPID);
+		}
+		if (duck.visibleIn(vp, duckModelMatrix)) {
+			duck.renderDepth(vp, duckModelMatrix, depthProgram, depthMVPID);
+		}
+		if (iss.visibleIn(vp, issMatrix)) {
+			iss.renderDepth(vp, issMatrix, depthProgram, depthMVPID);
+		}
+		if (character.visibleIn(vp, characterMatrix)) {
+			character.renderDepth(vp, characterMatrix);
+		}
 		homePlanet.renderDepth(vp);
 
 		// 3. Generate SSAO and return to the bloom scene framebuffer.
@@ -348,18 +357,27 @@ int main(void){
 		// Actual render of the different models
 		skybox.update_centerpoint(cameraPosition);
 		skybox.render(vp);
-		sun.render(vp, lightPosition);
+		if (isVisible(vp, lightPosition, glm::vec3(30.0f))) {
+			sun.render(vp, lightPosition);
+		}
 
 		homePlanet.render(
 			vp, lightPosition, lightMVP, depthTextureID);
 
-		duck.render(
-			vp, duckModelMatrix, lightPosition, lightMVP, depthTextureID);
+		if (duck.visibleIn(vp, duckModelMatrix)) {
+			duck.render(
+				vp, duckModelMatrix, lightPosition, lightMVP, depthTextureID);
+		}
 
-		character.render(vp, characterMatrix, lightPosition, lightIntensity);
-		iss.render(vp, issMatrix, lightPosition, lightMVP, depthTextureID);
+		if (character.visibleIn(vp, characterMatrix)) {
+			character.render(vp, characterMatrix, lightPosition, lightIntensity);
+		}
+		if (iss.visibleIn(vp, issMatrix)) {
+			iss.render(vp, issMatrix, lightPosition, lightMVP, depthTextureID);
+		}
 
-		if (rayTracing) {
+		if (rayTracing &&
+			isVisible(vp, mirror.center, glm::abs(mirror.right) + glm::abs(mirror.up))) {
 			double start = glfwGetTime();
 			const glm::mat4 I(1.0f);
 			TriangleScene &scene = mirror.scene;

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -63,6 +64,9 @@ struct AnimatedCharacter {
 		std::vector<glm::mat4> jointMatrices;
 	};
 	std::vector<SkinObject> skinObjects;
+	glm::vec3 boundsMin = glm::vec3(0.0f);
+	glm::vec3 boundsMax = glm::vec3(0.0f);
+	bool hasBounds = false;
 
 	// Animation 
 	struct SamplerObject {
@@ -380,6 +384,31 @@ struct AnimatedCharacter {
 	bool initialize(const char *modelPath) {
 		if (!loadModel(model, modelPath) || model.skins.empty()) return false;
 
+		for (const tinygltf::Mesh &mesh : model.meshes) {
+			for (const tinygltf::Primitive &primitive : mesh.primitives) {
+				const auto position = primitive.attributes.find("POSITION");
+				if (position == primitive.attributes.end()) continue;
+				const tinygltf::Accessor &accessor = model.accessors[position->second];
+				if (accessor.minValues.size() < 3 || accessor.maxValues.size() < 3) continue;
+				const glm::vec3 minimum(
+					static_cast<float>(accessor.minValues[0]),
+					static_cast<float>(accessor.minValues[1]),
+					static_cast<float>(accessor.minValues[2]));
+				const glm::vec3 maximum(
+					static_cast<float>(accessor.maxValues[0]),
+					static_cast<float>(accessor.maxValues[1]),
+					static_cast<float>(accessor.maxValues[2]));
+				if (!hasBounds) {
+					boundsMin = minimum;
+					boundsMax = maximum;
+					hasBounds = true;
+				} else {
+					boundsMin = glm::min(boundsMin, minimum);
+					boundsMax = glm::max(boundsMax, maximum);
+				}
+			}
+		}
+
 		primitiveObjects = bindModel(model);
 		skinObjects = prepareSkinning(model);
 		animationObjects = prepareAnimation(model);
@@ -402,6 +431,34 @@ struct AnimatedCharacter {
 		skeleton.initialize();
 		ready = true;
 		return true;
+	}
+
+	bool visibleIn(const glm::mat4 &vp, const glm::mat4 &modelMatrix) const {
+		if (!ready || !hasBounds) return ready;
+
+		glm::vec3 posedMin = boundsMin;
+		glm::vec3 posedMax = boundsMax;
+		if (!skinObjects.empty() && !skinObjects[0].jointMatrices.empty()) {
+			posedMin = glm::vec3(std::numeric_limits<float>::max());
+			posedMax = glm::vec3(std::numeric_limits<float>::lowest());
+			for (const glm::mat4 &jointMatrix : skinObjects[0].jointMatrices) {
+				for (int corner = 0; corner < 8; ++corner) {
+					const glm::vec3 point(
+						(corner & 1) ? boundsMax.x : boundsMin.x,
+						(corner & 2) ? boundsMax.y : boundsMin.y,
+						(corner & 4) ? boundsMax.z : boundsMin.z);
+					const glm::vec3 transformed = glm::vec3(
+						jointMatrix * glm::vec4(point, 1.0f));
+					posedMin = glm::min(posedMin, transformed);
+					posedMax = glm::max(posedMax, transformed);
+				}
+			}
+		}
+
+		const glm::vec3 center = (posedMin + posedMax) * 0.5f;
+		const glm::vec3 halfExtents = (posedMax - posedMin) * 0.5f
+			+ (showSkeleton ? glm::vec3(2.0f) : glm::vec3(0.0f));
+		return isVisible(vp, modelMatrix, center, halfExtents);
 	}
 
 	void bindMesh(std::vector<PrimitiveObject> &primitiveObjects,
