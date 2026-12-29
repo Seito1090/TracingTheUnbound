@@ -1,5 +1,9 @@
 #include "../render/shader.h"
 #include "../utils/utils.h"
+#include <glm/gtc/matrix_transform.hpp>
+#include <imgui.h>
+
+#include <iostream>
 
 struct Sky {
 	glm::vec3 position;		// Position of the box 
@@ -199,7 +203,7 @@ struct Sky {
         textureSamplerID = glGetUniformLocation(programID, "textureSampler");
 	}
 
-	void render(glm::mat4 cameraMatrix) {
+	void render(const glm::mat4 &cameraMatrix) {
 		const GLboolean cullingEnabled = glIsEnabled(GL_CULL_FACE);
 		GLboolean depthWriteEnabled = GL_TRUE;
 		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWriteEnabled);
@@ -224,7 +228,7 @@ struct Sky {
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBufferID);
 
 		// Model transform 
-        glm::mat4 modelMatrix = glm::mat4();    
+		glm::mat4 modelMatrix(1.0f);
 		modelMatrix = glm::translate(modelMatrix, position);
         modelMatrix = glm::scale(modelMatrix, scale);
 
@@ -256,7 +260,7 @@ struct Sky {
 		}
 	}
 
-	void update_centerpoint(glm::vec3 cameraPosition){
+	void update_centerpoint(const glm::vec3 &cameraPosition) {
 		position = cameraPosition;
 	}
 
@@ -271,7 +275,7 @@ struct Sky {
 	}
 }; 
 
-void uploadUV(Sky &b)
+static void uploadUV(Sky &b)
 {
     glBindBuffer(GL_ARRAY_BUFFER, b.uvBufferID);
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(b.uv_buffer_data), b.uv_buffer_data);
