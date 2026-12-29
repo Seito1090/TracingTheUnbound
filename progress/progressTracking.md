@@ -24,5 +24,17 @@ Animations done, similar to lab 4, added a way to switch between character and s
 ![sixth render](sixth_render_character.png)
 ![skeleton render](sixth_render_skeleton.png) 
 ## Seventh render
+Added SSAO
+![ssao render](ssao_debug.png)
+## Eith render
+changed the floor into a planet
+![planet](planet.png)
 added procedural generation
 ![seventh render](seventh_render.png)
+## Ninth render
+Added raytracing and mirror reflections with soft shadowing
+![ninth render](ninth_render.png)
+
+## Last render
+added iss model with shadows 
+![iss](iss.png)
