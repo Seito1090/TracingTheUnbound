@@ -1,0 +1,42 @@
+e386075 | 2026-12-12 | Krystian | Initial commit
+cb4d86f | 2026-12-12 | Krystian | Init of repo, basic structure following labs
+47fdc77 | 2026-12-12 | Krystian | added imgui for gui
+18789e5 | 2026-12-12 | Krystian | added code for movement
+bd0bd3c | 2026-12-19 | Krystian | cmake change, deprecated version ?
+4712693 | 2026-12-19 | Krystian | first render + overlay and movement working
+bf0afff | 2026-12-19 | Krystian | added a skybox with options to adjust it in the settings menu
+4bc231a | 2026-12-19 | Krystian | second render progress tracking
+bc3294b | 2026-12-24 | Krystian | progress towards rendering a duck
+7c1af1c | 2026-12-24 | Krystian | not rendering outside of view, working example
+d2bbfb0 | 2026-12-24 | Krystian | added assets for the ground
+474e38f | 2026-12-25 | Krystian | removed the light/shadows part from the duck for now, added duck and ground  to render
+891c94f | 2026-12-25 | Krystian | see prev commit
+206c4ba | 2026-12-25 | Krystian | added light and shadow mapping from lab 3, need to init a light source still
+5db22bc | 2026-12-25 | Krystian | CULL issues with the skybox fixed
+c9fd32d | 2026-12-25 | Krystian | added a sun model for lighting the scene :)
+8df6e09 | 2026-12-25 | Krystian | menu updates
+5e27968 | 2026-12-25 | Krystian | added depth rendering and shadows for the different models
+3fb62a0 | 2026-12-25 | Krystian | added bloom
+65a652f | 2026-12-25 | Krystian | update progress tracking
+f37ceff | 2026-12-26 | Krystian | moved shaders to their own subdirectory for clarity
+dcb3cf9 | 2026-12-26 | Krystian | movement -> input, better represents the file contents
+5cd72c6 | 2026-12-26 | Krystian | added frame rate computation (not from lab 4), begin slight cleanup, update progress
+1a149e5 | 2026-12-27 | Krystian | framerate correction, glfwGetTime returns seconds .. added animations from lab 4
+9b01e71 | 2026-12-27 | Krystian | progress update
+34531a0 | 2026-12-27 | Krystian | ssao added
+7996092 | 2026-12-28 | Krystian | added jpg for different planets
+bf3324c | 2026-12-28 | Krystian | made the floor into a planet
+c3a81bb | 2026-12-28 | Krystian | skybox : adjustment of uv values
+003e1dd | 2026-12-28 | Krystian | added procedural generation for the planets, added different types of planets with different textures
+a811493 | 2026-12-28 | Krystian | progress tracking update
+20d3f28 | 2026-12-28 | Krystian | added iss :)
+df39626 | 2026-12-29 | Krystian | ray tracing added with a mirror
+93e1d1d | 2026-12-29 | Krystian | rename to better suit the model s name, delete testing model
+ba3ca83 | 2026-12-29 | Krystian | update sources for models and images
+e770c05 | 2026-12-29 | Krystian | cleanup of shaders, rename and deletion of unnecessary ones
+0e5fc61 | 2026-12-29 | Krystian | cleanup of the models, main function and utils + input
+a91529d | 2026-12-29 | Krystian | adjusted character placement
+97353c3 | 2026-12-29 | Krystian | uv coords adjustments
+fbce6b7 | 2026-12-29 | Krystian | put isVisible to use again to gain free performance
+bbb376f | 2026-12-29 | Krystian | see prev commit
+1b61a80 | 2026-12-29 | Krystian | progress update
