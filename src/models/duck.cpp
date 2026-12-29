@@ -1,5 +1,12 @@
 #include "../utils/utils.h"
 #include "../render/shader.h"
+#include <stb/stb_image.h>
+
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <vector>
 
 struct DuckModel {
 	// Values from the gltf file

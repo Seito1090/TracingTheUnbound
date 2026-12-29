@@ -1,18 +1,31 @@
+#include "input.h"
 #include "utils.h"
 
-// Make sure the when the key is pressed once only one input is treated 
-bool keyPressed(GLFWwindow *w, int key)
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+
+static double lastX = 0.0;
+static double lastY = 0.0;
+static bool firstMouse = true;
+static bool fastMovement = false;
+
+static bool keyPressed(GLFWwindow *window, int key)
 {
-    static bool prev[GLFW_KEY_LAST + 1] = {false};
-    bool down = glfwGetKey(w, key) == GLFW_PRESS;
-    bool fired = down && !prev[key];
-    prev[key] = down;
-    return fired;
+	if (key < 0 || key > GLFW_KEY_LAST) return false;
+
+	static bool previousState[GLFW_KEY_LAST + 1] = {false};
+	const bool isDown = glfwGetKey(window, key) == GLFW_PRESS;
+	const bool justPressed = isDown && !previousState[key];
+	previousState[key] = isDown;
+	return justPressed;
 }
 
 static bool gravityOn = true;
 static float fallSpeed = 0.0f;
-static float lastYaw = -90.0f;
+static float lastYaw = 90.0f;
 static const float eyeHeight = 1.0f;
 
 static glm::vec3 rotateAround(const glm::vec3 &v, float angle, const glm::vec3 &axis) {
@@ -24,10 +37,11 @@ static const Planet *nearestPlanet() {
 	const Planet *best = nullptr;
 	float bestDistance = 0.0f;
 	for (const Planet &p : planets) {
-		float d = glm::length(cameraPosition - p.center) - p.radius;
-		if (d < p.radius && (!best || d < bestDistance)) {
+		const float distanceFromSurface = glm::length(cameraPosition - p.center) - p.radius;
+		if (distanceFromSurface < p.radius &&
+			(!best || distanceFromSurface < bestDistance)) {
 			best = &p;
-			bestDistance = d;
+			bestDistance = distanceFromSurface;
 		}
 	}
 	return best;
@@ -35,7 +49,7 @@ static const Planet *nearestPlanet() {
 
 // Turn "up" smoothly toward the target, carrying the heading with it
 static void alignUp(const glm::vec3 &target, float deltaTime) {
-	float angle = acos(glm::clamp(glm::dot(cameraUp, target), -1.0f, 1.0f));
+	const float angle = std::acos(glm::clamp(glm::dot(cameraUp, target), -1.0f, 1.0f));
 	if (angle > 0.0001f) {
 		glm::vec3 axis = glm::cross(cameraUp, target);
 		if (glm::length(axis) < 0.0001f) axis = glm::cross(cameraUp, heading);
@@ -48,7 +62,7 @@ static void alignUp(const glm::vec3 &target, float deltaTime) {
 }
 
 // Process keyboard inputs
-void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
+void input_process(GLFWwindow *window, float deltaTime, GLuint depthFBO)
 {
 	// Management 
 	if (keyPressed(window, GLFW_KEY_ESCAPE))
@@ -72,21 +86,18 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 	
 	if (keyPressed(window, GLFW_KEY_M)) rayTracing = !rayTracing;
 
-
-	// if (menuOpen) return; // TODO: decide if I keep this or not
-
 	// Sprint and WASD movement
 	if (keyPressed(window, GLFW_KEY_LEFT_SHIFT))
 	{
 		if (!fastMovement) {
-			cameraSpeedMult *= 1.5;
+			cameraSpeedMult *= 1.5f;
 		} else {
-			cameraSpeedMult /= 1.5;
+			cameraSpeedMult /= 1.5f;
 		}
 		fastMovement = !fastMovement;
 	}
 	// Avoid huge jumps after loading or a stall
-	float dt = std::min(deltaTime, 0.05f);
+	const float dt = std::min(deltaTime, 0.05f);
 	if (keyPressed(window, GLFW_KEY_G)) {
 		gravityOn = !gravityOn;
 		fallSpeed = 0.0f;
@@ -94,9 +105,9 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 	const Planet *planet = gravityOn ? nearestPlanet() : nullptr;
 	if (planet) alignUp(glm::normalize(cameraPosition - planet->center), dt);
 
-	float movementSpeed = cameraSpeedMult * dt;
-	glm::vec3 forward = heading;
-	glm::vec3 right = glm::normalize(glm::cross(cameraUp, forward));
+	const float movementSpeed = cameraSpeedMult * dt;
+	const glm::vec3 forward = heading;
+	const glm::vec3 right = glm::normalize(glm::cross(cameraUp, forward));
 	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
 		cameraPosition += movementSpeed * forward;
 	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
@@ -106,9 +117,9 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
 		cameraPosition += movementSpeed * right;
 
-	bool jumpKey = glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS;
+	const bool jumpKey = glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS;
 	if (planet) {
-		float height = glm::length(cameraPosition - planet->center) - planet->radius;
+		const float height = glm::length(cameraPosition - planet->center) - planet->radius;
 		if (jumpKey && height <= eyeHeight + 0.05f) fallSpeed = -5.0f;
 		fallSpeed += 9.8f * dt;
 		cameraPosition -= cameraUp * fallSpeed * dt;
@@ -121,8 +132,8 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 
 	// Planets are solid, with or without gravity
 	for (const Planet &p : planets) {
-		glm::vec3 offset = cameraPosition - p.center;
-		float distance = glm::length(offset);
+		const glm::vec3 offset = cameraPosition - p.center;
+		const float distance = glm::length(offset);
 		if (distance < p.radius + eyeHeight) {
 			cameraPosition = p.center + offset / distance * (p.radius + eyeHeight);
 			fallSpeed = std::min(fallSpeed, 0.0f);
@@ -130,21 +141,21 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 	}
 
 	// Camera rotation with the arrow keys as in the template
-	float rotationSpeed = 90.0f * deltaTime;
+	const float rotationSpeed = 90.0f * deltaTime;
 	if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
 	{
-    	pitch += rotationSpeed;
-		if(pitch > 89.0f)
+		pitch += rotationSpeed;
+		if (pitch > 89.0f)
 			pitch = 89.0f;
-		if(pitch < -89.0f)
+		if (pitch < -89.0f)
 			pitch = -89.0f;
 	}
 	if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
 	{
 		pitch -= rotationSpeed;
-		if(pitch > 89.0f)
+		if (pitch > 89.0f)
 			pitch = 89.0f;
-		if(pitch < -89.0f)
+		if (pitch < -89.0f)
 			pitch = -89.0f;
 	}
 	if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
@@ -170,55 +181,43 @@ void input_process(GLFWwindow *window, float deltaTime, GLuint& depthFBO)
 	// Reset
 	if (keyPressed(window, GLFW_KEY_R))
 	{
-		cameraPosition = glm::vec3(0, 0, -4);
+		cameraPosition = glm::vec3(0.0f, 0.0f, -4.0f);
 		pitch = 0.0f;
 		yaw = lastYaw = 90.0f;
 		cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 		heading = glm::vec3(0.0f, 0.0f, 1.0f);
 		fallSpeed = 0.0f;
-        zNear = 0.1f; 
-        zFar = 1000.0f;
+		zNear = 0.1f;
+		zFar = 1000.0f;
 		std::cout << "Reset." << std::endl;
 	}
-};
+}
 
 // Mouse to camera movement 
-void mouse_callback(GLFWwindow* window, double xpos, double ypos)
+void mouse_callback(GLFWwindow*, double xpos, double ypos)
 {
 	// Ignore camera movement when menu open
 	if (menuOpen) return;
 
 	// Avoid sudden jumps when mouse first enters the window area
-	if (firstMouse)
-    {
-        lastX = xpos;
-        lastY = ypos;
-        firstMouse = false;
-    }
-  
-    float xoffset = xpos - lastX;
-    float yoffset = lastY - ypos; 
-    lastX = xpos;
-    lastY = ypos;
+	if (firstMouse) {
+		lastX = xpos;
+		lastY = ypos;
+		firstMouse = false;
+	}
 
-    xoffset *= sensitivity;
-    yoffset *= sensitivity;
+	const double xoffset = (xpos - lastX) * sensitivity;
+	const double yoffset = (lastY - ypos) * sensitivity;
+	lastX = xpos;
+	lastY = ypos;
 
-    yaw   += xoffset;
-    pitch += yoffset;
-
-    if(pitch > 89.0f)
-        pitch = 89.0f;
-    if(pitch < -89.0f)
-        pitch = -89.0f;
-};
+	yaw += static_cast<float>(xoffset);
+	pitch += static_cast<float>(yoffset);
+	pitch = std::clamp(pitch, -89.0f, 89.0f);
+}
 
 // Zoom ish behaviour
-void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+void scroll_callback(GLFWwindow*, double, double yoffset)
 {
-    FoV -= (float)yoffset;
-    if (FoV < 5.0f)
-        FoV = 5.0f;
-    if (FoV > 100.0f)
-        FoV = 100.0f; 
+	FoV = std::clamp(FoV - static_cast<float>(yoffset), 5.0f, 100.0f);
 }

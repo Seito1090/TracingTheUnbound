@@ -4,6 +4,9 @@
 #include <utils/utils.h>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <cstdlib>
+#include <vector>
+
 struct SSAOPass {
 	GLuint depthFBO = 0, depthTexture = 0;
 	GLuint fbo[2] = { 0, 0 };      // 0: raw AO, 1: blurred AO

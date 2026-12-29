@@ -5,7 +5,12 @@
 #include <models/raytrace.cpp>
 #include <thread>
 
-// A flat mirror whose image is ray traced on the CPU
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+
+// A flat mirror that reflects the scenery in front of it
 struct Mirror {
 	static const int W = 240, H = 120, SHADOW_SAMPLES = 2;
 	const float SUN_RADIUS = 10.0f;  // bigger = softer shadows

@@ -1,22 +1,46 @@
+// Limit STB implementation macros to these header inclusions.
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
 
+// Utilities
 #include <render/shader.h>
-#include <utils/utils.h>
 #include <utils/input.h>
-#include <models/testing.cpp>
-#include <models/skybox.cpp>
-#include <models/duck.cpp>
-#include <models/ground.cpp>
-#include <models/sun.cpp>
+#include <utils/utils.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <imgui.h>
+#include <backends/imgui_impl_glfw.h>
+#include <backends/imgui_impl_opengl3.h>
+#include <stb/stb_image.h>
+#include <stb/stb_image_write.h>
+#undef STB_IMAGE_IMPLEMENTATION
+#undef STB_IMAGE_WRITE_IMPLEMENTATION
+
+#include <cmath>
+#include <iostream>
+
+// Modelst
 #include <models/bloom.cpp>
 #include <models/character.cpp>
+#include <models/duck.cpp>
+#include <models/planet.cpp>
+#include <models/mirror.cpp>
+#include <models/sky.cpp>
 #include <models/ssao.cpp>
 #include <models/station.cpp>
-#include <models/mirror.cpp>
+#include <models/sun.cpp>
 
 // Key and mouse input functions
 int main(void){
+	constexpr int windowWidth = 1024;
+	constexpr int windowHeight = 768;
+	float framerate = 0.0f;
+	float avgFramerate = 0.0f;
+	glm::vec3 lightPosition(250.0f, 200.0f, 0.0f);
+	const glm::vec3 lightIntensity = 5.0f * (
+		8.0f * glm::vec3(0.0f, 255.0f, 146.0f)
+		+ 15.6f * glm::vec3(255.0f, 190.0f, 0.0f)
+		+ 18.4f * glm::vec3(205.0f, 0.0f, 0.0f)
+	);
 
 	// Initialise GLFW
 	if (!glfwInit()){
@@ -51,7 +75,7 @@ int main(void){
 		return -1;
 	}
 
-	 // Imgui menu
+	// Imgui menu
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -61,21 +85,25 @@ int main(void){
 	glClearColor(0.2f, 0.2f, 0.25f, 0.0f);
 
 	glEnable(GL_DEPTH_TEST);
-	glEnable(GL_CULL_FACE);
 
 	// Screen size in pixels, needed for the bloom render targets
 	int framebufferWidth = 0;
 	int framebufferHeight = 0;
 	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
 
-	// The shadow map resolution is independent of the window
-	shadowMapWidth = 4096;
-	shadowMapHeight = 4096;
+	float depthNear = 5.0f;
+	float depthFar = 700.0f;
+	bool saveDepth = true;
+	const float shadowBorderColor[] = {1.0f, 1.0f, 1.0f, 1.0f};
 
 	// ============== Light camera setup ============== 
 	GLuint depthTextureID;
 	glGenTextures(1, &depthTextureID);
 	glBindTexture(GL_TEXTURE_2D, depthTextureID);
+
+	GLuint depthFBO;
+	glGenFramebuffers(1, &depthFBO);
+	glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
 	
 	glTexImage2D(
 		GL_TEXTURE_2D, 
@@ -92,23 +120,16 @@ int main(void){
 	// Using GL_LINEAR for smoother shadows, this links to hardware PCF
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_COMPARE_MODE,
-		GL_COMPARE_REF_TO_TEXTURE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-	const float shadowBorderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+
 	glTexParameterfv(
 		GL_TEXTURE_2D,
 		GL_TEXTURE_BORDER_COLOR,
 		shadowBorderColor
 	);
-
-	GLuint depthFBO;
-	glGenFramebuffers(1, &depthFBO);
-	glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
 
 	glFramebufferTexture2D(
 		GL_FRAMEBUFFER, 
@@ -131,33 +152,31 @@ int main(void){
 		"../src/render/shaders/depth.frag");
 	GLuint depthMVPID = glGetUniformLocation(depthProgram, "MVP");
 
-	// ============== Normal, from camera ==============  
-	// Camera setup
-	projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
-	
 	// ============== Models used ============== 
-	TestStructure test;
-	char vertexShaderPath[]   = "../src/render/shaders/test.vert";
-	char fragmentShaderPath[] = "../src/render/shaders/test.frag";
-	test.initialize(glm::vec3(10, 0, 0), glm::vec3(1, 1, 1), false, vertexShaderPath, fragmentShaderPath);
+	// Different classes
+	AnimatedCharacter character;
+	BloomPipeline bloom;
+	DuckModel duck;
+	Mirror mirror;
+	Planets homePlanet;
+	Sky skybox;
+	Station iss;
+	Sun sun;
+	SSAOPass ssao;
 
 	// Sky box
-	Sky skybox;
 	char vertexSkyPath[]   = "../src/render/shaders/sky.vert";
 	char fragmentSkyPath[] = "../src/render/shaders/sky.frag";
 	skybox.initialize(cameraPosition, glm::vec3(500, 500, 500), false, vertexSkyPath, fragmentSkyPath);
 
 	// Visible representation of the scene light
-	Sun sun;
 	if (!sun.initialize()) {
 		skybox.cleanup();
-		test.cleanup();
 		glfwTerminate();
 		return -1;
 	}
 
 	// Duck model
-	DuckModel duck;
 	if (!duck.loadGeometry("../assets/duck/duck.bin") ||
 		!duck.initialize(
 			"../assets/duck/textures/duck_diff_4k.jpg",
@@ -172,50 +191,58 @@ int main(void){
 	glm::mat4 duckModelMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1.0f, 0.0f));
 	duckModelMatrix = glm::scale(duckModelMatrix, glm::vec3(5.0f));
 
-	// Snow ground
-	Floor snowGround;
-	if (!snowGround.initialize("../assets/snow/textures/snow_02_diff_4k.jpg")) {
-		snowGround.cleanup();
+	// Main planet with snow ground
+	if (!homePlanet.initialize("../assets/snow/textures/snow_02_diff_4k.jpg")) {
+		homePlanet.cleanup();
 		duck.cleanup();
 		sun.cleanup();
-		test.cleanup();
 		skybox.cleanup();
 		glfwTerminate();
 		return -1;
 	}
 
 	// Animated character (non fatal if it fails to load)
-	AnimatedCharacter character;
 	if (!character.initialize("../assets/bot/bot.gltf")) {
 		std::cerr << "Failed to initialize the character." << std::endl;
 	}
-	// The model is about 100x bigger than the scene units
 	glm::mat4 characterMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(3.0f, -1.0f, 0.0f));
-	characterMatrix = glm::scale(characterMatrix, glm::vec3(0.01f));
+	characterMatrix = glm::scale(characterMatrix, glm::vec3(0.05f));
 
-	BloomPipeline bloom;
+	// ISS
+	if (!iss.initialize("../assets/ISS_stationary.glb")) std::cerr << "No ISS" << std::endl;
+	
+	// Mirror
+	if (!mirror.initialize()) std::cerr << "No mirror" << std::endl;
+
+	// Bloom
 	if (!bloom.initialize(framebufferWidth, framebufferHeight)) {
-		snowGround.cleanup();
+		homePlanet.cleanup();
 		duck.cleanup();
 		sun.cleanup();
-		test.cleanup();
 		skybox.cleanup();
 		glfwTerminate();
 		return -1;
 	}
-	SSAOPass ssao;
-	if (!ssao.initialize()) std::cerr << "SSAO failed to load" << std::endl;
-	Station iss;
-	if (!iss.initialize("../assets/ISS_stationary.glb")) std::cerr << "No ISS" << std::endl;
-	Mirror mirror;
-	if (!mirror.initialize()) std::cerr << "No mirror" << std::endl;
 
+	// SSAO
+	if (!ssao.initialize()) std::cerr << "SSAO failed to load" << std::endl;
+
+	// Rest of planets procedurally generated
 	updatePlanets(cameraPosition);
 
-	// Loop for render
-	cameraFront = computeLookingDirection(pitch, yaw);
-	bool renderTargetsReady = true;
+	// Time and frame rate tracking
+	static double lastTime = glfwGetTime();
+	float fTime = 0.0f;
+	unsigned long frameCount = 0;
 
+	// Rotation of sun and ISS variables 
+	const glm::vec3 homeCenter(0.0f, -51.0f, 0.0f);
+	const float homeRadius = 50.0f;
+	static float orbitAngle = 0.0f;
+	static float sunAngle = 0.0f;
+
+	// Main loop
+	bool renderTargetsReady = true;
 	do
 	{
 		glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
@@ -228,40 +255,47 @@ int main(void){
 			break;
 		}
 		bloom.bindSceneFramebuffer();
+
 		glViewport(0, 0, framebufferWidth, framebufferHeight);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// camera information for input management
-		float currentFrame = glfwGetTime();
-		frametime = currentFrame - lastFrame;
-		lastFrame = currentFrame;
-		framerate = 1.0 / frametime;
-		cameraFront = computeLookingDirection(pitch, yaw);
-		input_process(window, frametime, depthFBO);
+		const double currentTime = glfwGetTime();
+		const float deltaTime = static_cast<float>(currentTime - lastTime);
+		lastTime = currentTime;
+		framerate = deltaTime > 0.0f ? 1.0f / deltaTime : 0.0f;
+
+		// Check new input
+		input_process(window, deltaTime, depthFBO);
+
 		updatePlanets(cameraPosition);
 
 		// Circle around the scene at a constant height
-		if(playAnimation){
-			static float sunAngle = 0.0f;
-			sunAngle += 0.2f * frametime;   // radians per second, ~31 s per turn
-			lightPosition = glm::vec3(250.0f * cos(sunAngle),
-									200.0f,
-									250.0f * sin(sunAngle));
+		if (playAnimation) {
+			sunAngle += 0.2f * deltaTime;
+			orbitAngle += 0.1f * deltaTime;
+			lightPosition = glm::vec3(
+				250.0f * cos(sunAngle),
+				200.0f,
+				250.0f * sin(sunAngle)
+			);
 		}
-		static float orbit = 0.0f;
-		orbit += 0.1f * frametime;
-		const glm::vec3 homeCenter(0.0f, -51.0f, 0.0f);
-		const float homeRadius = 50.0f;
+
 		glm::vec3 issPosition = homeCenter
-			+ (homeRadius + 8.0f) * glm::vec3(sin(orbit), cos(orbit), 0.0f);
+			+ (homeRadius + 8.0f) * glm::vec3(sin(orbitAngle), cos(orbitAngle), 0.0f);
 		glm::mat4 issMatrix = glm::translate(glm::mat4(1.0f), issPosition);
-		issMatrix = glm::rotate(issMatrix, -orbit, glm::vec3(0, 0, 1));
-		issMatrix = glm::scale(issMatrix, glm::vec3(6.0f));   // its longest side
+		issMatrix = glm::rotate(issMatrix, -orbitAngle, glm::vec3(0, 0, 1));
+		issMatrix = glm::scale(issMatrix, glm::vec3(6.0f));
 
 		// Compute the new camera looking direction 
-		projectionMatrix = glm::perspective(glm::radians(FoV), 4.0f/ 3.0f, zNear, zFar);
-		cameraFront = computeLookingDirection(pitch, yaw);
-		viewMatrix = glm::lookAt(
+		const glm::mat4 projectionMatrix = glm::perspective(
+			glm::radians(FoV),
+			static_cast<float>(framebufferWidth) / framebufferHeight,
+			zNear,
+			zFar
+		);
+		const glm::vec3 cameraFront = computeLookingDirection(pitch);
+		const glm::mat4 viewMatrix = glm::lookAt(
 			cameraPosition, 
 			cameraFront + cameraPosition, 
 			cameraUp
@@ -280,41 +314,46 @@ int main(void){
 			-halfSize, halfSize, -halfSize, halfSize, depthNear, depthFar);
 		glm::mat4 lightMVP = lightProjection * lightView;
 
-		character.update(frametime);
+		character.update(deltaTime);
 
+		// 1. Render the shadow map from the sun.
 		glBindFramebuffer(GL_FRAMEBUFFER, depthFBO);
 		glViewport(0, 0, shadowMapWidth, shadowMapHeight);
 		glClear(GL_DEPTH_BUFFER_BIT);
 		glDisable(GL_CULL_FACE);
 		glEnable(GL_POLYGON_OFFSET_FILL);
-		glPolygonOffset(2.0f, 4.0f); 
-		test.renderDepth(lightMVP, depthProgram, depthMVPID);
+		glPolygonOffset(2.0f, 4.0f);
+
 		duck.renderDepth(lightMVP, duckModelMatrix, depthProgram, depthMVPID);
 		character.renderDepth(lightMVP, characterMatrix);
 		iss.renderDepth(lightMVP, issMatrix, depthProgram, depthMVPID);
-		if (rayTracing) mirror.renderDepth(lightMVP, depthProgram, depthMVPID);   
+		if (rayTracing) mirror.renderDepth(lightMVP, depthProgram, depthMVPID);
+
 		glDisable(GL_POLYGON_OFFSET_FILL);
 		glEnable(GL_CULL_FACE);
+
+		// 2. Capture the camera-depth buffer used by SSAO.
 		ssao.resize(framebufferWidth, framebufferHeight);
 		ssao.beginDepthPass();
-		if (rayTracing) mirror.renderDepth(vp, depthProgram, depthMVPID);         
-		test.renderDepth(vp, depthProgram, depthMVPID);
+
+		if (rayTracing) mirror.renderDepth(vp, depthProgram, depthMVPID);
 		duck.renderDepth(vp, duckModelMatrix, depthProgram, depthMVPID);
 		iss.renderDepth(vp, issMatrix, depthProgram, depthMVPID);
 		character.renderDepth(vp, characterMatrix);
-		snowGround.renderDepth(vp, cameraPosition);
+		homePlanet.renderDepth(vp);
+
+		// 3. Generate SSAO and return to the bloom scene framebuffer.
 		ssao.compute(projectionMatrix, bloom.quadVertexArray);
 		bloom.bindSceneFramebuffer();
 		glViewport(0, 0, framebufferWidth, framebufferHeight);
-		
+
 		// Actual render of the different models
 		skybox.update_centerpoint(cameraPosition);
 		skybox.render(vp);
-		sun.render(vp);
+		sun.render(vp, lightPosition);
 
-		snowGround.render(
+		homePlanet.render(
 			vp, lightPosition, lightMVP, depthTextureID);
-		test.render(vp, lightMVP, depthTextureID);
 
 		duck.render(
 			vp, duckModelMatrix, lightPosition, lightMVP, depthTextureID);
@@ -336,15 +375,21 @@ int main(void){
 			scene.capture({0.8f, 0.8f, 0.8f}, [&] {          // ISS
 				iss.renderDepth(I, issMatrix, depthProgram, depthMVPID);
 			});
-			scene.build();		
+			scene.build();
 			mirror.update(cameraPosition, lightPosition);
 			mirror.render(vp);
 			std::cout << "Ray tracing: " << glfwGetTime() - start << " s, "
 					<< mirror.scene.triangles.size() << " triangles" << std::endl;
 		}
 		bloom.render();
-		
-		// ssao.showDebug();
+
+		frameCount++;
+		fTime += deltaTime;
+		if (fTime > 2.0f) {
+			avgFramerate = frameCount / fTime;
+			frameCount = 0;
+			fTime = 0.0f;
+		}
 
 		if (menuOpen) {
 			ImGui_ImplOpenGL3_NewFrame();
@@ -365,7 +410,8 @@ int main(void){
 				pitch,
 				yaw,
 				framerate,
-				frametime
+				avgFramerate,
+				deltaTime
 			);
 
 			ImGui::Render();
@@ -386,19 +432,22 @@ int main(void){
 
 	// Clean up
 	bloom.cleanup();
+	ssao.cleanup();
 	character.cleanup();
-	snowGround.cleanup();
+	homePlanet.cleanup();
 	duck.cleanup();
 	sun.cleanup();
-	test.cleanup();
 	skybox.cleanup();
 	iss.cleanup();
-	mirror.cleanup();                               
+	mirror.cleanup();
 
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();
 	ImGui::DestroyContext();
 
+	glDeleteTextures(1, &depthTextureID);
+	glDeleteFramebuffers(1, &depthFBO);
+	glDeleteProgram(depthProgram);
 
 	// Close OpenGL window and terminate GLFW
 	glfwTerminate();

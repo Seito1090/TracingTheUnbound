@@ -1,21 +1,20 @@
 #include "utils.h"
 
-GLFWwindow *window = nullptr;
-int windowWidth = 1024;
-int windowHeight = 768;
+#include <imgui.h>
+#include <stb/stb_image.h>
+#include <stb/stb_image_write.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+
+GLFWwindow *window = nullptr;
 
 float pitch = 0.0f;
-float yaw = -90.0f;
+float yaw = 90.0f;
 float cameraSpeedMult = 2.5f;
 float sensitivity = 0.5f;
-float frametime = 0.0f;
-float lastFrame = 0.0f;
-float lastX = 512.0f;
-float lastY = 384.0f;
-float framerate = 0.0f;
-bool firstMouse = true;
-bool fastMovement = false;
 glm::float32 FoV = 90.0f;
 glm::float32 zNear = 0.1f;
 glm::float32 zFar = 1000.0f;
@@ -25,6 +24,9 @@ bool showSkeleton = false;
 bool playAnimation = true;
 float playbackSpeed = 1.0f;
 
+const int shadowMapWidth = 4096;
+const int shadowMapHeight = 4096;
+extern const char depthFilename[] = "depth_light.png";
 
 std::vector<Planet> planets;
 
@@ -76,23 +78,16 @@ void updatePlanets(const glm::vec3 &camera) {
     });
 }
 
-glm::vec3 heading(0.0f, 0.0f, -1.0f);
+glm::vec3 heading(0.0f, 0.0f, 1.0f);
 
-glm::mat4 viewMatrix(1.0f);
-glm::mat4 projectionMatrix = glm::perspective(glm::radians(FoV), (float)windowWidth / windowHeight, zNear, zFar);
 glm::vec3 cameraPosition(0.0f, 0.0f, -4.0f);
 glm::vec3 cameraUp(0.0f, 1.0f, 0.0f);
-glm::vec3 cameraFront = computeLookingDirection(pitch, yaw);
 
 // This function retrieves and stores the depth map of the default frame buffer 
 // or a particular frame buffer (indicated by FBO ID) to a PNG image.
-void saveDepthTexture(GLuint fbo, std::string filename) {
-    int width = shadowMapWidth;
-    int height = shadowMapHeight;
-	if (shadowMapWidth == 0 || shadowMapHeight == 0) {
-		width = windowWidth;
-		height = windowHeight;
-	}
+void saveDepthTexture(GLuint fbo, const std::string &filename) {
+    const int width = shadowMapWidth;
+    const int height = shadowMapHeight;
     int channels = 3; 
     
     std::vector<float> depth(width * height);
@@ -107,10 +102,9 @@ void saveDepthTexture(GLuint fbo, std::string filename) {
     stbi_write_png(filename.c_str(), width, height, channels, img.data(), width * channels);
 }
 
-// Yaw is already applied to heading (see input.cpp)
-glm::vec3 computeLookingDirection(float pitch, float yaw){
-    return glm::normalize(heading * cos(glm::radians(pitch))
-                        + cameraUp * sin(glm::radians(pitch)));
+glm::vec3 computeLookingDirection(float pitch) {
+    return glm::normalize(heading * std::cos(glm::radians(pitch))
+                        + cameraUp * std::sin(glm::radians(pitch)));
 }
 
 GLuint LoadTextureTileBox(const char *texture_file_path) {
@@ -153,10 +147,8 @@ void showMenu(
     ImGui::Checkbox("Ray traced mirror", &rayTracing);
     ImGui::SliderFloat("Mouse sensitivity", &sensitivity, 0.01f, 0.1f);
     ImGui::SliderFloat("Move speed", &cameraSpeedMult, 0.5f, 20.0f);
-    if (ImGui::SliderFloat3(
-        "Sun position", &lightPosition.x, -1000.0f, 1000.0f)) {
-        const float lightDistance = glm::length(lightPosition);
-    }
+    ImGui::SliderFloat3(
+        "Sun position", &lightPosition.x, -1000.0f, 1000.0f);
     ImGui::SliderFloat(
         "Shadow near",
         &depthNear,
@@ -172,16 +164,20 @@ void showMenu(
     ImGui::End();
 }
 
-void showStats(glm::vec3& cameraPosition,
-    float& FoV,
-    float& pitch,
-    float& yaw,
-    float& framerate, 
-    float& frametime) 
+void showStats(
+    const glm::vec3 &cameraPosition,
+    float FoV,
+    float pitch,
+    float yaw,
+    float framerate,
+    float avgFramerate,
+    float deltaTime
+)
 {
     ImGui::Begin("Information and performance");
 
-    ImGui::Text("FPS: %.1f  Frame time: %.6f", framerate, frametime);
+    ImGui::Text("FPS (average): %.1f", avgFramerate);
+    ImGui::Text("FPS: %.1f  Frame time: %.6f", framerate, deltaTime);
     ImGui::Text("FoV: %.0f", FoV);
     ImGui::Text("Position: %.2f, %.2f, %.2f",
                 cameraPosition.x, cameraPosition.y, cameraPosition.z);

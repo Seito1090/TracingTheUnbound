@@ -2,8 +2,11 @@
 
 #include <utils/utils.h>
 #include <array>
+#include <algorithm>
+#include <cstdint>
 #include <map>
 #include <set>
+#include <vector>
 
 // The meshes seen by the rays, simplified so that testing every triangle is affordable.
 // capture() records a mesh by intercepting its draw calls: nothing is drawn.

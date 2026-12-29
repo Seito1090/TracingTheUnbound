@@ -1,6 +1,10 @@
 #include "../utils/utils.h"
 #include "../render/shader.h"
+#include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
+
+#include <iostream>
+#include <vector>
 
 struct Sun {
 	static constexpr unsigned int stacks = 24;
@@ -77,7 +81,7 @@ struct Sun {
 		return true;
 	}
 
-	void render(const glm::mat4& vp) {
+	void render(const glm::mat4& vp, const glm::vec3& lightPosition) {
 		glm::mat4 model = glm::translate(glm::mat4(1.0f), lightPosition);
 		model = glm::scale(model, glm::vec3(30.0f));
 		const glm::mat4 mvp = vp * model;

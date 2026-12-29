@@ -3,9 +3,17 @@
 #include <render/shader.h>
 #include <utils/utils.h>
 #include <glm/gtc/quaternion.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <tiny_gltf.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <iostream>
 #include <map>
+#include <string>
+#include <vector>
 
 struct Station {
 	struct Vertex { glm::vec3 position, normal; glm::vec2 uv; };

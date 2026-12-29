@@ -2,8 +2,14 @@
 
 #include <render/shader.h>
 #include <utils/utils.h>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+
+#include <algorithm>
+#include <iostream>
 #include <map>
+#include <string>
+#include <vector>
 
 // stb is already included and implemented by main.cpp
 #define TINYGLTF_IMPLEMENTATION
@@ -379,10 +385,10 @@ struct AnimatedCharacter {
 		animationObjects = prepareAnimation(model);
 
 		programID = LoadShadersFromFile(
-			"../src/render/shaders/bot.vert",
-			"../src/render/shaders/bot.frag");
+			"../src/render/shaders/character.vert",
+			"../src/render/shaders/character.frag");
 		depthProgramID = LoadShadersFromFile(
-			"../src/render/shaders/bot_depth.vert",
+			"../src/render/shaders/character_depth.vert",
 			"../src/render/shaders/depth.frag");
 		if (programID == 0 || depthProgramID == 0) return false;
 

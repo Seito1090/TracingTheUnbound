@@ -2,7 +2,13 @@
 
 #include <render/shader.h>
 #include <utils/utils.h>
+#include <glm/gtc/constants.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <tiny_gltf.h>
+
+#include <cmath>
+#include <iostream>
+#include <vector>
 
 // Helper class to render skeleton based on given animation data
 struct Skeleton {
@@ -16,7 +22,7 @@ struct Skeleton {
 		createSphereMesh(1.0f, 8, 8);
 
         programID = LoadShadersFromFile(
-			"../src/render/shaders/skeleton.vert",
+			"../src/render/shaders/depth.vert",
 			"../src/render/shaders/skeleton.frag");
 		if (programID == 0)
 		{
@@ -31,12 +37,12 @@ struct Skeleton {
 		std::vector<GLuint> indices;
 		
 		float x, y, z, xy;                            // vertex position
-		float sectorStep = 2 * M_PI / sectorCount;
-		float stackStep = M_PI / stackCount;
+		float sectorStep = 2 * glm::pi<float>() / sectorCount;
+		float stackStep = glm::pi<float>() / stackCount;
 		float sectorAngle, stackAngle;
 
 		for (int i = 0; i <= stackCount; ++i) {
-			stackAngle = M_PI / 2 - i * stackStep;    // from pi/2 to -pi/2
+			stackAngle = glm::pi<float>() / 2 - i * stackStep;    // from pi/2 to -pi/2
 			xy = radius * cosf(stackAngle);           // r * cos(u)
 			z = radius * sinf(stackAngle);            // r * sin(u)
 
